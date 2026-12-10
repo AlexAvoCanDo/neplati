@@ -1,0 +1,2164 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F0F0F" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Оплати" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>Оплати</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+  <style>
+    :root {
+      --bg-dark: #0F0F0F;
+      --bottom-bar-bg: #121212;
+      --divider: #211E27;
+      --green: #00D569;
+      --red: #D0011B;
+      --blue: #0380FF;
+      --badge-red: #E53935;
+      --text-primary: #121212;
+      --text-secondary: #A0A0A0;
+      --dialog-bg: #1B1B20;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-dark);
+      color: #FFFFFF;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Roboto", "Segoe UI", sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-dark);
+      background-image:
+        radial-gradient(ellipse 68% 36% at 92% 30%, rgba(28, 17, 50, 0.72) 0%, rgba(15, 15, 15, 0) 72%),
+        radial-gradient(ellipse 56% 28% at 14% 52%, rgba(44, 24, 15, 0.56) 0%, rgba(15, 15, 15, 0) 70%),
+        radial-gradient(ellipse 58% 24% at 88% 84%, rgba(15, 22, 40, 0.50) 0%, rgba(15, 15, 15, 0) 70%);
+      overflow: hidden;
+    }
+
+    @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+      body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background-color: #050507;
+      }
+      .app-shell {
+        width: 393px;
+        height: min(852px, 96vh);
+        border-radius: 26px;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+        border: 1px solid #222228;
+      }
+    }
+
+    /* Top bar */
+    .top-bar {
+      flex: 0 0 auto;
+      background-color: var(--bg-dark);
+      padding-top: var(--safe-top);
+      border-bottom: 1px solid var(--divider);
+      z-index: 20;
+    }
+
+    .top-bar-inner {
+      height: 50px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+    }
+
+    .back-btn {
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: none;
+      border: none;
+      color: #FFFFFF;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .top-title {
+      margin-left: 16px;
+      font-size: 21px;
+      font-weight: 500;
+      letter-spacing: -0.2px;
+      color: #FFFFFF;
+      flex: 1;
+      user-select: none;
+    }
+
+    .help-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1.5px solid #FFFFFF;
+      background: transparent;
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .help-btn.hidden {
+      display: none;
+    }
+
+    /* Main scrollable area */
+    .content-area {
+      flex: 1 1 auto;
+      position: relative;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+    }
+
+    .tickets-list {
+      padding: 15px 24px 96px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tickets-list.hidden {
+      display: none;
+    }
+
+    /* "Другое" tab */
+    .other-view {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      padding: 36px 24px 100px;
+      min-height: 100%;
+    }
+
+    .other-view.visible {
+      display: flex;
+    }
+
+    .other-empty-text {
+      color: #FFFFFF;
+      font-size: 16.5px;
+      font-weight: 400;
+      text-align: center;
+      line-height: 22px;
+      letter-spacing: -0.1px;
+    }
+
+    /* Ticket card */
+    .ticket-card {
+      width: 100%;
+      background-color: #FFFFFF;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .ticket-banner {
+      width: 100%;
+      height: 55px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .ticket-banner.active {
+      background-color: var(--green);
+    }
+
+    .ticket-banner.archived {
+      background-color: var(--red);
+    }
+
+    .logo-canvas {
+      width: 34px;
+      height: 34px;
+      display: block;
+    }
+
+    .ticket-body {
+      padding: 14px 0 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .ticket-city {
+      color: var(--text-primary);
+      font-size: 15px;
+      line-height: 19px;
+      font-weight: 400;
+      text-align: center;
+    }
+
+    .ticket-carrier {
+      margin-top: 4px;
+      padding: 0 16px;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      line-height: 17px;
+      text-align: center;
+    }
+
+    .qr-wrap {
+      margin-top: 7px;
+      width: 180px;
+      height: 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qr-canvas {
+      width: 180px;
+      height: 180px;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      display: block;
+    }
+
+    .transport-icons {
+      margin-top: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      height: 25px;
+    }
+
+    .transport-icons svg {
+      width: 25px;
+      height: 25px;
+      display: block;
+    }
+
+    .route-line {
+      margin-top: 11px;
+      padding: 0 22px;
+      color: var(--text-primary);
+      font-size: 14.5px;
+      line-height: 18.5px;
+      text-align: center;
+      word-break: break-word;
+    }
+
+    .info-grid {
+      width: 100%;
+      margin-top: 12px;
+      padding: 0 19px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .info-row {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .info-col {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .info-col.right {
+      align-items: flex-end;
+      text-align: right;
+    }
+
+    .info-col.clickable {
+      cursor: pointer;
+    }
+
+    .info-label {
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      line-height: 16px;
+    }
+
+    .info-value {
+      margin-top: 4px;
+      color: var(--text-primary);
+      font-size: 16.5px;
+      line-height: 20px;
+      font-weight: 400;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .info-value.underlined {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      text-decoration-thickness: 1.2px;
+    }
+
+    .price-row {
+      margin-top: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    .price-val {
+      color: var(--text-primary);
+      font-size: 33px;
+      line-height: 36px;
+      font-weight: 400;
+    }
+
+    .byn-svg {
+      width: 18px;
+      height: 24px;
+      display: block;
+    }
+
+    .ticket-type {
+      margin-top: 6px;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      line-height: 16px;
+    }
+
+    /* Floating buttons */
+    .fab-buy {
+      position: absolute;
+      right: 16px;
+      bottom: calc(59px + var(--safe-bottom) + 16px);
+      height: 56px;
+      padding: 0 20px;
+      border-radius: 16px;
+      background-color: var(--blue);
+      color: #FFFFFF;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 15.5px;
+      font-weight: 500;
+      box-shadow: 0 6px 16px rgba(3, 128, 255, 0.35);
+      cursor: pointer;
+      z-index: 30;
+      user-select: none;
+    }
+
+    .fab-buy:active {
+      transform: scale(0.97);
+    }
+
+    .fab-fullscreen {
+      position: absolute;
+      left: 16px;
+      bottom: calc(59px + var(--safe-bottom) + 16px);
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 12px;
+      background-color: rgba(27, 27, 32, 0.92);
+      border: 1px solid #32323A;
+      color: #E5E5EA;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      z-index: 30;
+      user-select: none;
+    }
+
+    .fab-fullscreen.hidden {
+      display: none !important;
+    }
+
+    /* Bottom bar */
+    .bottom-bar {
+      flex: 0 0 auto;
+      background-color: var(--bottom-bar-bg);
+      border-top: 1px solid var(--divider);
+      padding-bottom: var(--safe-bottom);
+      z-index: 25;
+    }
+
+    .bottom-bar-inner {
+      height: 58px;
+      display: flex;
+      align-items: center;
+    }
+
+    .nav-tab {
+      flex: 1;
+      height: 100%;
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      color: #6E6E73;
+      user-select: none;
+    }
+
+    .nav-tab.selected {
+      color: #FFFFFF;
+    }
+
+    .nav-icon-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+    }
+
+    .nav-badge {
+      position: absolute;
+      top: -4px;
+      right: -8px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 4px;
+      border-radius: 9px;
+      background-color: var(--badge-red);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 18px;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .nav-badge.hidden {
+      display: none;
+    }
+
+    .nav-label {
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 14px;
+    }
+
+    .nav-tab.selected .nav-label {
+      font-weight: 500;
+    }
+
+    /* Modal Editor */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      padding-top: max(16px, var(--safe-top));
+      padding-bottom: max(16px, var(--safe-bottom));
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 368px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background-color: var(--dialog-bg);
+      border-radius: 16px;
+      padding: 18px 18px 16px;
+      border: 1px solid #2D2D35;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #FFFFFF;
+    }
+
+    .modal-sub {
+      margin-top: 4px;
+      font-size: 12.5px;
+      color: #9A9AA2;
+      line-height: 16px;
+    }
+
+    .prefix-row {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .prefix-btn {
+      height: 40px;
+      border-radius: 9px;
+      border: none;
+      background-color: #282830;
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .prefix-btn.selected {
+      background-color: var(--green);
+      color: #FFFFFF;
+    }
+
+    .field-group {
+      margin-top: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-row-2 {
+      margin-top: 11px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      color: #A0A0A8;
+    }
+
+    /* font-size: 16px prevents automatic Safari zoom on iPhone */
+    .field-input {
+      width: 100%;
+      height: 44px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid #3C3C44;
+      background-color: #141418;
+      color: #FFFFFF;
+      font-size: 16px;
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .field-input:focus {
+      border-color: var(--green);
+    }
+
+    .suggestions-wrap {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .suggestions-wrap.hidden {
+      display: none;
+    }
+
+    .suggestion-chip {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #3A3A44;
+      background-color: #25252D;
+      color: #FFFFFF;
+      font-size: 12.5px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .suggestion-chip:active {
+      background-color: var(--green);
+      border-color: var(--green);
+    }
+
+    .inline-tools {
+      margin-top: 10px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .price-input-box {
+      width: 110px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--blue);
+      font-size: 14px;
+      font-weight: 500;
+      padding: 10px 4px;
+      cursor: pointer;
+    }
+
+    .switch-row {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .switch-label {
+      font-size: 14px;
+      color: #FFFFFF;
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 48px;
+      height: 28px;
+      border-radius: 14px;
+      border: none;
+      background-color: var(--red);
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch.on {
+      background-color: var(--green);
+    }
+
+    .toggle-knob {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background-color: #FFFFFF;
+      transition: transform 0.2s ease;
+    }
+
+    .toggle-switch.on .toggle-knob {
+      transform: translateX(20px);
+    }
+
+    .routes-box {
+      margin-top: 12px;
+      padding-top: 11px;
+      border-top: 1px solid #2D2D35;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .routes-status {
+      font-size: 12px;
+      color: #9A9AA2;
+      line-height: 15px;
+    }
+
+    .upload-routes-btn {
+      flex-shrink: 0;
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 1px solid #3C3C46;
+      background-color: #26262E;
+      color: #FFFFFF;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .modal-actions {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .modal-actions-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-delete {
+      background: none;
+      border: none;
+      color: var(--badge-red);
+      font-size: 14px;
+      font-weight: 500;
+      padding: 8px 6px;
+      cursor: pointer;
+    }
+
+    .btn-delete.hidden {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .btn-cancel {
+      background: none;
+      border: none;
+      color: #9A9AA2;
+      font-size: 14px;
+      font-weight: 500;
+      padding: 10px 10px;
+      cursor: pointer;
+    }
+
+    .btn-save {
+      height: 40px;
+      padding: 0 18px;
+      border-radius: 10px;
+      border: none;
+      background-color: var(--green);
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .hidden-file-input {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <header class="top-bar">
+      <div class="top-bar-inner">
+        <button class="back-btn" id="backBtn" type="button" aria-label="Назад">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M15.5 4.5L8 12L15.5 19.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <div class="top-title">Билеты</div>
+        <button class="help-btn" id="helpBtn" type="button" aria-label="Редактировать">?</button>
+      </div>
+    </header>
+
+    <main class="content-area" id="contentArea">
+      <div class="tickets-list" id="ticketsList"></div>
+      <div class="other-view" id="otherView">
+        <div class="other-empty-text">У вас пока нет действующих билетов.</div>
+      </div>
+    </main>
+
+    <button class="fab-fullscreen hidden" id="fullscreenBtn" type="button">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+        <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>На весь экран</span>
+    </button>
+
+    <button class="fab-buy" id="fabBuy" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+        <path d="M12 4V20M4 12H20" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round"/>
+      </svg>
+      <span id="fabBuyLabel">Купить</span>
+    </button>
+
+    <nav class="bottom-bar" aria-label="Навигация">
+      <div class="bottom-bar-inner">
+        <button class="nav-tab selected" id="tabTransport" type="button">
+          <span class="nav-icon-wrap">
+            <svg width="25" height="25" viewBox="0 0 28 28" fill="none">
+              <rect x="4.5" y="4" width="19" height="19" rx="3.8" stroke="currentColor" stroke-width="1.8"/>
+              <line x1="4.5" y1="15.5" x2="23.5" y2="15.5" stroke="currentColor" stroke-width="1.8"/>
+              <circle cx="9" cy="19.5" r="1.5" fill="currentColor"/>
+              <circle cx="19" cy="19.5" r="1.5" fill="currentColor"/>
+              <line x1="8" y1="23" x2="8" y2="26.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+              <line x1="20" y1="23" x2="20" y2="26.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+            <span class="nav-badge" id="navBadge">3</span>
+          </span>
+          <span class="nav-label">Транспорт</span>
+        </button>
+
+        <button class="nav-tab" id="tabOther" type="button">
+          <span class="nav-icon-wrap">
+            <svg width="25" height="25" viewBox="0 0 28 28" fill="none">
+              <rect x="6.2" y="3.5" width="15.6" height="21" rx="3" stroke="currentColor" stroke-width="1.7"/>
+              <circle cx="10.2" cy="19.5" r="1.25" fill="currentColor"/>
+              <circle cx="14" cy="19.5" r="1.25" fill="currentColor"/>
+              <circle cx="17.8" cy="19.5" r="1.25" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="nav-label">Другое</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Ticket Editor Modal -->
+  <div class="modal-backdrop" id="editorModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-title" id="modalTitle">Новый билет</div>
+      <div class="modal-sub">Номер ТС, рег.знак, номер билета и QR сгенерируются автоматически</div>
+
+      <div class="prefix-row" id="prefixRow">
+        <button type="button" class="prefix-btn selected" data-prefix="Т">Т</button>
+        <button type="button" class="prefix-btn" data-prefix="А">А</button>
+        <button type="button" class="prefix-btn" data-prefix="Тм">Тм</button>
+        <button type="button" class="prefix-btn" data-prefix="Э">Э</button>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="inputRouteNum">Номер маршрута (например, 82)</label>
+        <input class="field-input" id="inputRouteNum" type="text" inputmode="text" autocomplete="off" placeholder="82" />
+      </div>
+
+      <div class="suggestions-wrap hidden" id="suggestionsWrap"></div>
+
+      <div class="field-group">
+        <label class="field-label" for="inputRouteTitle">Направление (подставляется из базы)</label>
+        <input class="field-input" id="inputRouteTitle" type="text" autocomplete="off" placeholder='Корженевского - ДС "Серебрянка"' />
+      </div>
+
+      <div class="field-row-2">
+        <div class="field-group" style="margin-top:0;">
+          <label class="field-label" for="inputDate">Дата</label>
+          <input class="field-input" id="inputDate" type="text" inputmode="numeric" autocomplete="off" placeholder="10.12.2026" />
+        </div>
+        <div class="field-group" style="margin-top:0;">
+          <label class="field-label" for="inputTime">Время</label>
+          <input class="field-input" id="inputTime" type="text" inputmode="numeric" autocomplete="off" placeholder="08:46:11" />
+        </div>
+      </div>
+
+      <div class="inline-tools">
+        <div class="price-input-box">
+          <label class="field-label" for="inputPrice">Цена</label>
+          <input class="field-input" id="inputPrice" type="text" inputmode="decimal" autocomplete="off" placeholder="1,2" />
+        </div>
+        <button type="button" class="link-btn" id="btnNow">Текущее время</button>
+      </div>
+
+      <div class="switch-row">
+        <span class="switch-label" id="statusLabel">Статус: Активный (зелёный)</span>
+        <button type="button" class="toggle-switch on" id="statusToggle" aria-pressed="true">
+          <span class="toggle-knob"></span>
+        </button>
+      </div>
+
+      <div class="routes-box">
+        <div class="routes-status" id="routesStatus">Встроенная база маршрутов</div>
+        <button type="button" class="upload-routes-btn" id="btnUploadRoutes">Загрузить routes.txt</button>
+        <input type="file" class="hidden-file-input" id="routesFileInput" accept=".txt,.csv,text/plain" />
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-delete hidden" id="btnDelete">Удалить</button>
+        <div class="modal-actions-right">
+          <button type="button" class="btn-cancel" id="btnCancel">Отмена</button>
+          <button type="button" class="btn-save" id="btnSave">Создать</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    'use strict';
+
+    // ===== 1. Safe Storage (works on HTTPS, file://, content://, and iOS Private mode) =====
+    var memStore = {};
+    function safeGet(key) {
+      try {
+        var v = window.localStorage.getItem(key);
+        return v !== null ? v : (memStore[key] || null);
+      } catch (e) {
+        return memStore[key] || null;
+      }
+    }
+    function safeSet(key, val) {
+      memStore[key] = val;
+      try {
+        window.localStorage.setItem(key, val);
+      } catch (e) {}
+    }
+
+    // ===== 2. Date / Time / Random Generators =====
+    function pad2(n) {
+      return n < 10 ? '0' + n : String(n);
+    }
+
+    function formatDate(d) {
+      return pad2(d.getDate()) + '.' + pad2(d.getMonth() + 1) + '.' + d.getFullYear();
+    }
+
+    function getTodayDate() {
+      return formatDate(new Date());
+    }
+
+    function getYesterdayDate() {
+      var d = new Date();
+      d.setDate(d.getDate() - 1);
+      return formatDate(d);
+    }
+
+    function getCurrentTime() {
+      var d = new Date();
+      return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+    }
+
+    function randomInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function randomArchiveTime(minHour, maxHour) {
+      var lo = typeof minHour === 'number' ? minHour : 7;
+      var hi = typeof maxHour === 'number' ? maxHour : 22;
+      return pad2(randomInt(lo, hi)) + ':' + pad2(randomInt(0, 59)) + ':' + pad2(randomInt(0, 59));
+    }
+
+    function genRegNumber(operatorStr) {
+      var digit = null;
+      if (operatorStr) {
+        var m = String(operatorStr).match(/([1-7])/);
+        if (m) digit = m[1];
+      }
+      if (digit) {
+        return digit + String(randomInt(100, 999));
+      }
+      return String(randomInt(1000, 9999));
+    }
+
+    function genVehicleNumber() {
+      return '0' + String(randomInt(100000, 999999));
+    }
+
+    function genTicketNumber() {
+      var s = 'ES';
+      for (var i = 0; i < 9; i++) {
+        s += String(randomInt(0, 9));
+      }
+      return s;
+    }
+
+    // ===== 3. Pure JS ISO-Compliant QR Code Version 7-L (45x45 modules) =====
+    var QR7 = (function() {
+      var EXP = new Uint8Array(512);
+      var LOG = new Uint8Array(256);
+      var x = 1;
+      for (var i = 0; i < 255; i++) {
+        EXP[i] = x;
+        LOG[x] = i;
+        x <<= 1;
+        if (x & 0x100) x ^= 0x11D;
+      }
+      for (var j = 255; j < 512; j++) {
+        EXP[j] = EXP[j - 255];
+      }
+      var RS_GEN_20 = [1, 152, 185, 240, 5, 111, 99, 6, 220, 112, 150, 69, 36, 187, 22, 228, 198, 121, 121, 165, 174];
+      var FORMAT_BITS_L = [0x77C4, 0x72F3, 0x7DAA, 0x789D, 0x662F, 0x6318, 0x6C41, 0x6976];
+      var VERSION_7_BITS = 0x07C94;
+
+      function gfMul(a, b) {
+        if (a === 0 || b === 0) return 0;
+        return EXP[LOG[a] + LOG[b]];
+      }
+
+      function rsEncode20(data) {
+        var rem = new Uint8Array(20);
+        for (var i = 0; i < data.length; i++) {
+          var factor = data[i] ^ rem[0];
+          for (var j = 0; j < 19; j++) {
+            rem[j] = rem[j + 1] ^ gfMul(RS_GEN_20[j + 1], factor);
+          }
+          rem[19] = gfMul(RS_GEN_20[20], factor);
+        }
+        return rem;
+      }
+
+      function encodeAsciiBytes(text) {
+        var bytes = [];
+        for (var i = 0; i < text.length; i++) {
+          var code = text.charCodeAt(i);
+          if (code < 0x80) {
+            bytes.push(code);
+          } else if (code < 0x800) {
+            bytes.push(0xC0 | (code >> 6), 0x80 | (code & 0x3F));
+          } else {
+            bytes.push(0xE0 | (code >> 12), 0x80 | ((code >> 6) & 0x3F), 0x80 | (code & 0x3F));
+          }
+        }
+        if (bytes.length > 154) bytes = bytes.slice(0, 154);
+        return bytes;
+      }
+
+      function buildCodewords(text) {
+        var bytes = encodeAsciiBytes(text);
+        var bits = [];
+        function pushBits(val, len) {
+          for (var b = len - 1; b >= 0; b--) {
+            bits.push((val >> b) & 1);
+          }
+        }
+        // Byte mode (0100) + 8-bit length
+        pushBits(4, 4);
+        pushBits(bytes.length, 8);
+        for (var i = 0; i < bytes.length; i++) {
+          pushBits(bytes[i], 8);
+        }
+        var totalDataBits = 156 * 8;
+        var term = Math.min(4, totalDataBits - bits.length);
+        pushBits(0, term);
+        while (bits.length % 8 !== 0) bits.push(0);
+
+        var dataBytes = new Uint8Array(156);
+        var byteIdx = 0;
+        for (var k = 0; k < bits.length; k += 8) {
+          var v = 0;
+          for (var b = 0; b < 8; b++) v = (v << 1) | bits[k + b];
+          dataBytes[byteIdx++] = v;
+        }
+        var padToggle = 0;
+        while (byteIdx < 156) {
+          dataBytes[byteIdx++] = padToggle === 0 ? 0xEC : 0x11;
+          padToggle ^= 1;
+        }
+
+        // Version 7-L: 2 blocks of 78 data bytes + 20 EC bytes each
+        var b1 = dataBytes.subarray(0, 78);
+        var b2 = dataBytes.subarray(78, 156);
+        var e1 = rsEncode20(b1);
+        var e2 = rsEncode20(b2);
+
+        var finalCw = new Uint8Array(196);
+        var p = 0;
+        for (var d = 0; d < 78; d++) {
+          finalCw[p++] = b1[d];
+          finalCw[p++] = b2[d];
+        }
+        for (var e = 0; e < 20; e++) {
+          finalCw[p++] = e1[e];
+          finalCw[p++] = e2[e];
+        }
+        return finalCw;
+      }
+
+      function makeMatrix(text) {
+        var N = 45;
+        var grid = new Int8Array(N * N);
+        var fixed = new Uint8Array(N * N);
+
+        function setMod(r, c, val, isFunc) {
+          if (r < 0 || r >= N || c < 0 || c >= N) return;
+          grid[r * N + c] = val ? 1 : 0;
+          if (isFunc) fixed[r * N + c] = 1;
+        }
+
+        function drawFinder(r0, c0) {
+          for (var dr = -1; dr <= 7; dr++) {
+            for (var dc = -1; dc <= 7; dc++) {
+              var r = r0 + dr;
+              var c = c0 + dc;
+              if (r < 0 || r >= N || c < 0 || c >= N) continue;
+              var inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+              var onBorder = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+              var inCenter = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+              setMod(r, c, inOuter && (onBorder || inCenter), true);
+            }
+          }
+        }
+
+        function drawAlignment(cr, cc) {
+          for (var dr = -2; dr <= 2; dr++) {
+            for (var dc = -2; dc <= 2; dc++) {
+              var dist = Math.max(Math.abs(dr), Math.abs(dc));
+              setMod(cr + dr, cc + dc, dist === 2 || dist === 0, true);
+            }
+          }
+        }
+
+        drawFinder(0, 0);
+        drawFinder(0, N - 7);
+        drawFinder(N - 7, 0);
+
+        // Timing patterns
+        for (var i = 8; i < N - 8; i++) {
+          setMod(6, i, i % 2 === 0, true);
+          setMod(i, 6, i % 2 === 0, true);
+        }
+
+        // Alignment patterns for Version 7: centers [6, 22, 38]
+        var alignCenters = [
+          [6, 22], [22, 6], [22, 22], [22, 38], [38, 22], [38, 38]
+        ];
+        for (var a = 0; a < alignCenters.length; a++) {
+          drawAlignment(alignCenters[a][0], alignCenters[a][1]);
+        }
+
+        // Reserve format areas + dark module
+        for (var f = 0; f <= 8; f++) {
+          if (f !== 6) {
+            setMod(8, f, false, true);
+            setMod(f, 8, false, true);
+          }
+        }
+        for (var f2 = 0; f2 < 8; f2++) {
+          setMod(8, N - 1 - f2, false, true);
+          setMod(N - 1 - f2, 8, false, true);
+        }
+        setMod(N - 8, 8, true, true);
+
+        // Version 7 info blocks (6x3)
+        for (var vi = 0; vi < 18; vi++) {
+          var bit = (VERSION_7_BITS >> vi) & 1;
+          var vr = Math.floor(vi / 3);
+          var vc = N - 11 + (vi % 3);
+          setMod(vr, vc, bit === 1, true);
+          setMod(vc, vr, bit === 1, true);
+        }
+
+        // Place data bits in zigzag
+        var cw = buildCodewords(text);
+        var bitIndex = 0;
+        var totalBits = cw.length * 8;
+        var upward = true;
+        for (var col = N - 1; col > 0; col -= 2) {
+          if (col === 6) col = 5;
+          for (var step = 0; step < N; step++) {
+            var row = upward ? (N - 1 - step) : step;
+            for (var dx = 0; dx < 2; dx++) {
+              var cc = col - dx;
+              if (!fixed[row * N + cc]) {
+                var val = 0;
+                if (bitIndex < totalBits) {
+                  val = (cw[bitIndex >> 3] >> (7 - (bitIndex & 7))) & 1;
+                  bitIndex++;
+                }
+                grid[row * N + cc] = val;
+              }
+            }
+          }
+          upward = !upward;
+        }
+
+        // Evaluate mask 0..7 and pick lowest penalty (use mask 2/0 check with fast balance penalty)
+        function maskCond(m, r, c) {
+          switch (m) {
+            case 0: return (r + c) % 2 === 0;
+            case 1: return r % 2 === 0;
+            case 2: return c % 3 === 0;
+            case 3: return (r + c) % 3 === 0;
+            case 4: return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+            case 5: return ((r * c) % 2) + ((r * c) % 3) === 0;
+            case 6: return (((r * c) % 2) + ((r * c) % 3)) % 2 === 0;
+            default: return (((r + c) % 2) + ((r * c) % 3)) % 2 === 0;
+          }
+        }
+
+        var bestMask = 0;
+        var bestScore = 1e9;
+        var bestGrid = null;
+
+        for (var m = 0; m < 8; m++) {
+          var cand = new Int8Array(grid);
+          for (var r = 0; r < N; r++) {
+            for (var c = 0; c < N; c++) {
+              if (!fixed[r * N + c] && maskCond(m, r, c)) {
+                cand[r * N + c] ^= 1;
+              }
+            }
+          }
+          // Write format info
+          var fb = FORMAT_BITS_L[m];
+          for (var b = 0; b < 15; b++) {
+            var bitVal = (fb >> (14 - b)) & 1;
+            // Horizontal around top-left & top-right
+            if (b < 6) cand[8 * N + b] = bitVal;
+            else if (b === 6) cand[8 * N + 7] = bitVal;
+            else cand[8 * N + (N - 15 + b)] = bitVal;
+
+            // Vertical around bottom-left & top-left
+            if (b < 7) cand[(N - 1 - b) * N + 8] = bitVal;
+            else if (b === 7) cand[8 * N + 8] = bitVal;
+            else if (b === 8) cand[7 * N + 8] = bitVal;
+            else cand[(14 - b) * N + 8] = bitVal;
+          }
+
+          // Quick penalty: runs + 2x2 blocks + dark ratio
+          var score = 0;
+          var darkCount = 0;
+          for (var r2 = 0; r2 < N; r2++) {
+            var runR = 1;
+            var runC = 1;
+            for (var c2 = 0; c2 < N; c2++) {
+              var v = cand[r2 * N + c2];
+              darkCount += v;
+              if (c2 > 0) {
+                if (v === cand[r2 * N + c2 - 1]) runR++;
+                else {
+                  if (runR >= 5) score += 3 + (runR - 5);
+                  runR = 1;
+                }
+                if (cand[c2 * N + r2] === cand[(c2 - 1) * N + r2]) runC++;
+                else {
+                  if (runC >= 5) score += 3 + (runC - 5);
+                  runC = 1;
+                }
+              }
+              if (r2 < N - 1 && c2 < N - 1) {
+                var s = v + cand[r2 * N + c2 + 1] + cand[(r2 + 1) * N + c2] + cand[(r2 + 1) * N + c2 + 1];
+                if (s === 0 || s === 4) score += 3;
+              }
+            }
+            if (runR >= 5) score += 3 + (runR - 5);
+            if (runC >= 5) score += 3 + (runC - 5);
+          }
+          var ratio = Math.abs((darkCount * 100) / (N * N) - 50);
+          score += Math.floor(ratio / 5) * 10;
+
+          if (score < bestScore) {
+            bestScore = score;
+            bestMask = m;
+            bestGrid = cand;
+          }
+        }
+
+        return { size: N, modules: bestGrid };
+      }
+
+      return { makeMatrix: makeMatrix };
+    })();
+
+    function drawQrToCanvas(canvas, payload) {
+      var qr = QR7.makeMatrix(payload);
+      var N = qr.size;
+      var scale = 8; // 360x360 crisp backing buffer for 180px display (2x retina)
+      var total = N * scale;
+      canvas.width = total;
+      canvas.height = total;
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, total, total);
+      ctx.fillStyle = '#000000';
+      for (var r = 0; r < N; r++) {
+        for (var c = 0; c < N; c++) {
+          if (qr.modules[r * N + c]) {
+            ctx.fillRect(c * scale, r * scale, scale, scale);
+          }
+        }
+      }
+    }
+
+    // ===== 4. Built-in Minsk Routes + routes.txt Parser =====
+    var STORAGE_ROUTES = 'oplati_routes_db_v1';
+    var DEFAULT_ROUTES = {
+      'Т_82': { prefix: 'Т', num: '82', name: 'Корженевского - ДС "Серебрянка"', operator: 'ТП-2' },
+      'Т_53': { prefix: 'Т', num: '53', name: 'ДС Малиновка-4 - Зелёный Луг-6', operator: 'ТП-4' },
+      'Т_1':  { prefix: 'Т', num: '1',  name: 'Зелёный Луг-6 - ст.м. Московская', operator: 'ТП-5' },
+      'Т_10': { prefix: 'Т', num: '10', name: 'ДС Веснянка - ДС Малиновка-4', operator: 'ТП-4' },
+      'Т_19': { prefix: 'Т', num: '19', name: 'ДС Курасовщина - ДС Серебрянка', operator: 'ТП-2' },
+      'Т_22': { prefix: 'Т', num: '22', name: 'ДС Карастояновой - ДС Лошица-2', operator: 'ТП-2' },
+      'Т_27': { prefix: 'Т', num: '27', name: 'ДС Курасовщина - ДС Дружная', operator: 'ТП-3' },
+      'Т_33': { prefix: 'Т', num: '33', name: 'ДС Дражня - ст.м. Пушкинская', operator: 'ТП-5' },
+      'Т_36': { prefix: 'Т', num: '36', name: 'ДС Юго-Запад - ДС Серебрянка', operator: 'ТП-3' },
+      'Т_40': { prefix: 'Т', num: '40', name: 'ДС Юго-Запад - ДС Карастояновой', operator: 'ТП-3' },
+      'Т_44': { prefix: 'Т', num: '44', name: 'ДС Запад-3 - ст.м. Пушкинская', operator: 'ТП-4' },
+      'Т_64': { prefix: 'Т', num: '64', name: 'ДС Малиновка-4 - ДС Дружная', operator: 'ТП-3' },
+      'А_1':  { prefix: 'А', num: '1',  name: 'ДС Веснянка - Вокзал', operator: 'АП-6' },
+      'А_24': { prefix: 'А', num: '24', name: 'ДС Зелёный Луг-6 - Воронянского', operator: 'АП-7' },
+      'А_38': { prefix: 'А', num: '38', name: 'АС Юго-Западная - Сухарево-8', operator: 'АП-5' },
+      'А_40': { prefix: 'А', num: '40', name: 'ДС Кунцевщина - Ландера', operator: 'АП-5' },
+      'А_42': { prefix: 'А', num: '42', name: 'ДС Сухарево-5 - Люцинская', operator: 'АП-5' },
+      'А_69': { prefix: 'А', num: '69', name: 'Вокзал - Масюковщина', operator: 'АП-6' },
+      'А_73': { prefix: 'А', num: '73', name: 'ДС Серова - Лебяжий', operator: 'АП-5' },
+      'А_84': { prefix: 'А', num: '84', name: 'ДС Малиновка-4 - Слепянка', operator: 'АП-5' },
+      'А_91': { prefix: 'А', num: '91', name: 'ДС Калиновского - Веснинка', operator: 'АП-7' },
+      'А_100': { prefix: 'А', num: '100', name: 'ДС Славинского - Аэропорт Минск-1', operator: 'АП-5' },
+      'А_107': { prefix: 'А', num: '107', name: 'ДС Кунцевщина - Корженевского', operator: 'АП-5' },
+      'А_115Э': { prefix: 'А', num: '115Э', name: 'АВ Центральный - Тубдиспансер', operator: 'АП-7' },
+      'Тм_1': { prefix: 'Тм', num: '1', name: 'ДС Зелёный Луг - Площадь Мясникова', operator: 'ТМП' },
+      'Тм_3': { prefix: 'Тм', num: '3', name: 'ДС Озеро - ДС Серебрянка', operator: 'ТМП' },
+      'Тм_6': { prefix: 'Тм', num: '6', name: 'ДС Зелёный Луг - ДС Серебрянка', operator: 'ТМП' },
+      'Тм_11': { prefix: 'Тм', num: '11', name: 'ДС Зелёный Луг - пр. Независимости', operator: 'ТМП' },
+      'Э_1':  { prefix: 'Э', num: '1',  name: 'ДС Веснянка - Вокзал', operator: 'ТП-4' },
+      'Э_43': { prefix: 'Э', num: '43', name: 'ДС Дружная - Степянка', operator: 'ТП-5' },
+      'Э_59': { prefix: 'Э', num: '59', name: 'ДС Серова - Комаровский рынок', operator: 'ТП-2' }
+    };
+
+    var routesDb = loadRoutesDb();
+
+    function loadRoutesDb() {
+      var raw = safeGet(STORAGE_ROUTES);
+      if (raw) {
+        try {
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
+            return parsed;
+          }
+        } catch (e) {}
+      }
+      var copy = {};
+      for (var k in DEFAULT_ROUTES) {
+        if (Object.prototype.hasOwnProperty.call(DEFAULT_ROUTES, k)) {
+          copy[k] = DEFAULT_ROUTES[k];
+        }
+      }
+      return copy;
+    }
+
+    function parseMinsktransRoutes(rawText) {
+      var lines = rawText.split(/\r?\n/);
+      var nonEmpty = [];
+      for (var i = 0; i < lines.length; i++) {
+        if (lines[i].trim() !== '') nonEmpty.push(lines[i]);
+      }
+      if (nonEmpty.length < 2) return null;
+
+      var headers = nonEmpty[0].replace(/^\uFEFF/, '').split(';').map(function(h) {
+        return h.trim().toLowerCase();
+      });
+      var idxNum = headers.indexOf('routenum');
+      var idxTrans = headers.indexOf('transport');
+      var idxName = headers.indexOf('routename');
+      var idxOp = headers.indexOf('operator');
+      if (idxNum < 0 || idxTrans < 0 || idxName < 0) return null;
+
+      var typeMap = { bus: 'А', trol: 'Т', tram: 'Тм', metro: null };
+      var db = {};
+      var prev = [];
+
+      for (var r = 1; r < nonEmpty.length; r++) {
+        var cols = nonEmpty[r].split(';');
+        for (var c = 0; c < headers.length; c++) {
+          if (cols[c] && cols[c].trim() !== '') {
+            prev[c] = cols[c].trim();
+          }
+        }
+        var tKey = (prev[idxTrans] || '').toLowerCase();
+        var prefix = typeMap[tKey];
+        var num = (prev[idxNum] || '').trim();
+        var name = (prev[idxName] || '').trim();
+        if (!prefix || !num || !name) continue;
+
+        var key = prefix + '_' + num.toUpperCase();
+        if (!db[key]) {
+          db[key] = {
+            prefix: prefix,
+            num: num,
+            name: name.replace(/\s*>\s*/g, ' - ').replace(/\s+-\s+/g, ' - '),
+            operator: idxOp >= 0 ? (prev[idxOp] || '') : ''
+          };
+        }
+      }
+      return Object.keys(db).length > 0 ? db : null;
+    }
+
+    function findRoutesByNum(numRaw) {
+      var clean = String(numRaw || '').trim().toUpperCase();
+      if (!clean) return [];
+      var matches = [];
+      for (var k in routesDb) {
+        if (Object.prototype.hasOwnProperty.call(routesDb, k)) {
+          var item = routesDb[k];
+          if (String(item.num).toUpperCase() === clean) {
+            matches.push(item);
+          }
+        }
+      }
+      return matches;
+    }
+
+    // ===== 5. Ticket State & Persistence (with dynamic yesterday formula for red tickets) =====
+    var STORAGE_TICKETS = 'oplati_tickets_pwa_v3';
+
+    function makeDefaultTickets() {
+      var today = getTodayDate();
+      var yesterday = getYesterdayDate();
+      var t1 = randomArchiveTime(14, 22);
+      var t2 = randomArchiveTime(7, 13);
+      return [
+        {
+          id: 1,
+          city: 'Минск',
+          carrier: 'Государственное предприятие "Минсктранс"',
+          regNumber: genRegNumber('ТП-2'),
+          transportPrefix: 'Т',
+          routeNumber: '82',
+          routeTitle: 'Корженевского - ДС "Серебрянка"',
+          vehicleNumber: genVehicleNumber(),
+          ticketNumber: genTicketNumber(),
+          purchaseDate: today,
+          purchaseTime: getCurrentTime(),
+          price: '1,2',
+          ticketType: 'Разовый',
+          isActive: true,
+          autoYesterday: false
+        },
+        {
+          id: 2,
+          city: 'Минск',
+          carrier: 'Государственное предприятие "Минсктранс"',
+          regNumber: genRegNumber('АП-5'),
+          transportPrefix: 'А',
+          routeNumber: '100',
+          routeTitle: 'ДС Славинского - Аэропорт Минск-1',
+          vehicleNumber: genVehicleNumber(),
+          ticketNumber: genTicketNumber(),
+          purchaseDate: yesterday,
+          purchaseTime: t1,
+          price: '1,2',
+          ticketType: 'Разовый',
+          isActive: false,
+          autoYesterday: true
+        },
+        {
+          id: 3,
+          city: 'Минск',
+          carrier: 'Государственное предприятие "Минсктранс"',
+          regNumber: genRegNumber('ТП-4'),
+          transportPrefix: 'Т',
+          routeNumber: '53',
+          routeTitle: 'ДС Малиновка-4 - Зелёный Луг-6',
+          vehicleNumber: genVehicleNumber(),
+          ticketNumber: genTicketNumber(),
+          purchaseDate: yesterday,
+          purchaseTime: t2,
+          price: '1,2',
+          ticketType: 'Разовый',
+          isActive: false,
+          autoYesterday: true
+        }
+      ];
+    }
+
+    function loadTickets() {
+      var raw = safeGet(STORAGE_TICKETS);
+      var list = null;
+      if (raw) {
+        try {
+          var arr = JSON.parse(raw);
+          if (Array.isArray(arr) && arr.length > 0) list = arr;
+        } catch (e) {}
+      }
+      if (!list) {
+        list = makeDefaultTickets();
+      } else {
+        var yest = getYesterdayDate();
+        for (var i = 0; i < list.length; i++) {
+          if (!list[i].isActive && list[i].autoYesterday !== false) {
+            list[i].purchaseDate = yest;
+          }
+        }
+      }
+      return list;
+    }
+
+    var tickets = loadTickets();
+    var currentTab = 'transport';
+    var editingId = null;
+    var selectedPrefix = 'Т';
+    var modalIsActive = true;
+    var manualDateEdited = false;
+
+    function saveTickets() {
+      safeSet(STORAGE_TICKETS, JSON.stringify(tickets));
+    }
+
+    function buildQrPayload(t) {
+      var cleanDate = String(t.purchaseDate || '').replace(/\./g, '');
+      var cleanTime = String(t.purchaseTime || '').replace(/:/g, '');
+      var hash = 0;
+      var src = String(t.ticketNumber) + String(t.vehicleNumber);
+      for (var i = 0; i < src.length; i++) {
+        hash = ((hash << 5) - hash + src.charCodeAt(i)) | 0;
+      }
+      var cs = (Math.abs(hash) & 0xFFFFFF).toString(16).toUpperCase();
+      while (cs.length < 6) cs = '0' + cs;
+      return 'BY.LWO.OPLATI.MT|' + t.ticketNumber + '|' + t.vehicleNumber + '|' + t.regNumber + '|' + t.transportPrefix + '_' + t.routeNumber + '|' + cleanDate + cleanTime + '|' + t.price + '|BYN|' + cs + '|MINSKTRANS';
+    }
+
+    function formatRouteLine(t) {
+      var base = 'Рег.знак: ' + t.regNumber + ' ' + t.transportPrefix + '_№' + t.routeNumber;
+      return t.routeTitle && t.routeTitle.trim() ? base + ' (' + t.routeTitle.trim() + ').' : base + '.';
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ===== 6. SVG Icons =====
+    var TRANSPORT_ICONS_HTML =
+      '<svg viewBox="0 0 28 28" fill="none">' +
+        '<rect x="4.5" y="4" width="19" height="19" rx="2.8" stroke="#121212" stroke-width="1.6"/>' +
+        '<line x1="4.5" y1="15.7" x2="23.5" y2="15.7" stroke="#121212" stroke-width="1.6"/>' +
+        '<line x1="2" y1="7.8" x2="4.5" y2="7.8" stroke="#121212" stroke-width="1.6" stroke-linecap="round"/>' +
+        '<line x1="23.5" y1="7.8" x2="26" y2="7.8" stroke="#121212" stroke-width="1.6" stroke-linecap="round"/>' +
+        '<circle cx="8.5" cy="19.3" r="1.4" fill="#121212"/>' +
+        '<circle cx="19.5" cy="19.3" r="1.4" fill="#121212"/>' +
+        '<line x1="7.8" y1="23" x2="7.8" y2="26.2" stroke="#121212" stroke-width="2.2" stroke-linecap="round"/>' +
+        '<line x1="20.2" y1="23" x2="20.2" y2="26.2" stroke="#121212" stroke-width="2.2" stroke-linecap="round"/>' +
+      '</svg>' +
+      '<svg viewBox="0 0 28 28" fill="none">' +
+        '<line x1="10.2" y1="6.2" x2="6.8" y2="1.6" stroke="#121212" stroke-width="1.6" stroke-linecap="round"/>' +
+        '<line x1="17.5" y1="6.2" x2="14.1" y2="1.6" stroke="#121212" stroke-width="1.6" stroke-linecap="round"/>' +
+        '<rect x="4.5" y="6.2" width="19" height="16.8" rx="2.8" stroke="#121212" stroke-width="1.6"/>' +
+        '<line x1="4.5" y1="16.2" x2="23.5" y2="16.2" stroke="#121212" stroke-width="1.6"/>' +
+        '<line x1="2" y1="9.5" x2="4.5" y2="9.5" stroke="#121212" stroke-width="1.6" stroke-linecap="round"/>' +
+        '<line x1="23.5" y1="9.5" x2="26" y2="9.5" stroke="#121212" stroke-width="1.6" stroke-linecap="round"/>' +
+        '<circle cx="8.5" cy="19.5" r="1.4" fill="#121212"/>' +
+        '<circle cx="19.5" cy="19.5" r="1.4" fill="#121212"/>' +
+        '<line x1="7.8" y1="23" x2="7.8" y2="26.2" stroke="#121212" stroke-width="2.2" stroke-linecap="round"/>' +
+        '<line x1="20.2" y1="23" x2="20.2" y2="26.2" stroke="#121212" stroke-width="2.2" stroke-linecap="round"/>' +
+      '</svg>' +
+      '<svg viewBox="0 0 28 28" fill="none">' +
+        '<rect x="4.5" y="4" width="19" height="19" rx="2.8" stroke="#121212" stroke-width="1.6"/>' +
+        '<line x1="4.5" y1="15.7" x2="23.5" y2="15.7" stroke="#121212" stroke-width="1.6"/>' +
+        '<line x1="2" y1="7.8" x2="4.5" y2="7.8" stroke="#121212" stroke-width="1.6" stroke-linecap="round"/>' +
+        '<line x1="23.5" y1="7.8" x2="26" y2="7.8" stroke="#121212" stroke-width="1.6" stroke-linecap="round"/>' +
+        '<path d="M11 7.6H15.6L17 10.2L15.6 12.8H11" stroke="#121212" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<line x1="12.2" y1="10.2" x2="16.2" y2="10.2" stroke="#121212" stroke-width="1.35" stroke-linecap="round"/>' +
+        '<circle cx="8.5" cy="19.3" r="1.4" fill="#121212"/>' +
+        '<circle cx="19.5" cy="19.3" r="1.4" fill="#121212"/>' +
+        '<line x1="7.8" y1="23" x2="7.8" y2="26.2" stroke="#121212" stroke-width="2.2" stroke-linecap="round"/>' +
+        '<line x1="20.2" y1="23" x2="20.2" y2="26.2" stroke="#121212" stroke-width="2.2" stroke-linecap="round"/>' +
+      '</svg>' +
+      '<svg viewBox="0 0 28 28" fill="none">' +
+        '<path d="M8 2.2H20M10.4 2.2L14 6.2L17.6 2.2" stroke="#121212" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<rect x="5.6" y="6.2" width="16.8" height="16.8" rx="3.4" stroke="#121212" stroke-width="1.6"/>' +
+        '<line x1="5.6" y1="15.7" x2="22.4" y2="15.7" stroke="#121212" stroke-width="1.6"/>' +
+        '<circle cx="14" cy="19.3" r="1.5" fill="#121212"/>' +
+        '<line x1="9" y1="23" x2="6.8" y2="26.4" stroke="#121212" stroke-width="1.6" stroke-linecap="round"/>' +
+        '<line x1="19" y1="23" x2="21.2" y2="26.4" stroke="#121212" stroke-width="1.6" stroke-linecap="round"/>' +
+      '</svg>';
+
+    var BYN_SVG_HTML =
+      '<svg class="byn-svg" viewBox="0 0 20 26" fill="none">' +
+        '<line x1="4" y1="3.6" x2="17.6" y2="3.6" stroke="#121212" stroke-width="2.5" stroke-linecap="square"/>' +
+        '<line x1="4.8" y1="3.6" x2="4.8" y2="23.4" stroke="#121212" stroke-width="2.5" stroke-linecap="square"/>' +
+        '<path d="M4.8 12.5H12.4C18.8 12.5 18.8 23.4 12.4 23.4H4.8" stroke="#121212" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="round"/>' +
+        '<line x1="1" y1="18" x2="11.2" y2="18" stroke="#121212" stroke-width="2.1" stroke-linecap="square"/>' +
+      '</svg>';
+
+    // ===== 7. DOM Rendering =====
+    var ticketsListEl = document.getElementById('ticketsList');
+    var otherViewEl = document.getElementById('otherView');
+    var helpBtn = document.getElementById('helpBtn');
+    var fabBuy = document.getElementById('fabBuy');
+    var fabBuyLabel = document.getElementById('fabBuyLabel');
+    var navBadge = document.getElementById('navBadge');
+    var tabTransport = document.getElementById('tabTransport');
+    var tabOther = document.getElementById('tabOther');
+    var logoCanvases = [];
+
+    function renderTickets() {
+      ticketsListEl.innerHTML = '';
+      logoCanvases = [];
+
+      navBadge.textContent = String(tickets.length);
+      navBadge.classList.toggle('hidden', tickets.length === 0);
+
+      for (var i = 0; i < tickets.length; i++) {
+        (function(t) {
+          var card = document.createElement('article');
+          card.className = 'ticket-card';
+
+          card.innerHTML =
+            '<div class="ticket-banner ' + (t.isActive ? 'active' : 'archived') + '">' +
+              '<canvas class="logo-canvas" width="68" height="68"></canvas>' +
+            '</div>' +
+            '<div class="ticket-body">' +
+              '<div class="ticket-city">' + escapeHtml(t.city || 'Минск') + '</div>' +
+              '<div class="ticket-carrier">' + escapeHtml(t.carrier || 'Государственное предприятие "Минсктранс"') + '</div>' +
+              '<div class="qr-wrap"><canvas class="qr-canvas"></canvas></div>' +
+              '<div class="transport-icons">' + TRANSPORT_ICONS_HTML + '</div>' +
+              '<div class="route-line">' + escapeHtml(formatRouteLine(t)) + '</div>' +
+              '<div class="info-grid">' +
+                '<div class="info-row">' +
+                  '<div class="info-col clickable vehicle-tap">' +
+                    '<div class="info-label">Номер ТС</div>' +
+                    '<div class="info-value underlined">' + escapeHtml(t.vehicleNumber) + '</div>' +
+                  '</div>' +
+                  '<div class="info-col right">' +
+                    '<div class="info-label">Номер билета</div>' +
+                    '<div class="info-value">' + escapeHtml(t.ticketNumber) + '</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="info-row">' +
+                  '<div class="info-col">' +
+                    '<div class="info-label">Дата покупки</div>' +
+                    '<div class="info-value">' + escapeHtml(t.purchaseDate) + '</div>' +
+                  '</div>' +
+                  '<div class="info-col right">' +
+                    '<div class="info-label">Время</div>' +
+                    '<div class="info-value">' + escapeHtml(t.purchaseTime) + '</div>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="price-row">' +
+                '<span class="price-val">' + escapeHtml(t.price || '1,2') + '</span>' +
+                BYN_SVG_HTML +
+              '</div>' +
+              '<div class="ticket-type">' + escapeHtml(t.ticketType || 'Разовый') + '</div>' +
+            '</div>';
+
+          var qrCanvas = card.querySelector('.qr-canvas');
+          drawQrToCanvas(qrCanvas, buildQrPayload(t));
+
+          var lCanvas = card.querySelector('.logo-canvas');
+          logoCanvases.push(lCanvas);
+
+          card.querySelector('.ticket-banner').addEventListener('click', function() {
+            openEditor(t.id);
+          });
+
+          card.querySelector('.vehicle-tap').addEventListener('click', function() {
+            var routeKey = t.transportPrefix + '_' + String(t.routeNumber).toUpperCase();
+            var op = routesDb[routeKey] ? routesDb[routeKey].operator : '';
+            t.regNumber = genRegNumber(op);
+            t.vehicleNumber = genVehicleNumber();
+            t.ticketNumber = genTicketNumber();
+            if (!t.isActive) {
+              t.purchaseDate = getYesterdayDate();
+              t.purchaseTime = randomArchiveTime(7, 22);
+              t.autoYesterday = true;
+            }
+            saveTickets();
+            renderTickets();
+          });
+
+          ticketsListEl.appendChild(card);
+        })(tickets[i]);
+      }
+    }
+
+    function setTab(tabName) {
+      currentTab = tabName;
+      var isTransport = tabName === 'transport';
+      tabTransport.classList.toggle('selected', isTransport);
+      tabOther.classList.toggle('selected', !isTransport);
+      ticketsListEl.classList.toggle('hidden', !isTransport);
+      otherViewEl.classList.toggle('visible', !isTransport);
+      helpBtn.classList.toggle('hidden', !isTransport);
+      fabBuyLabel.textContent = isTransport ? 'Купить' : 'Купить билеты';
+      document.getElementById('contentArea').scrollTop = 0;
+    }
+
+    tabTransport.addEventListener('click', function() { setTab('transport'); });
+    tabOther.addEventListener('click', function() { setTab('other'); });
+
+    // ===== 8. Exact Synchronized 3D Oplati Logo Animation (1600ms cycle) =====
+    var CYCLE_MS = 1600;
+    var animStart = performance.now();
+
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function clamp01(v) {
+      return v < 0 ? 0 : (v > 1 ? 1 : v);
+    }
+
+    // 3D point projection with gentle camera perspective
+    function project3D(x, y, z, cx, cy, scale, pitch, yaw) {
+      var cp = Math.cos(pitch), sp = Math.sin(pitch);
+      var cyw = Math.cos(yaw), syw = Math.sin(yaw);
+      // Rotate around Y (yaw) then X (pitch)
+      var x1 = x * cyw + z * syw;
+      var z1 = -x * syw + z * cyw;
+      var y2 = y * cp - z1 * sp;
+      var z2 = y * sp + z1 * cp;
+      var dist = 3.8;
+      var f = dist / (dist - z2);
+      return [cx + x1 * scale * f, cy + y2 * scale * f, z2];
+    }
+
+    function draw3DBar(ctx, pts3D, cx, cy, scale, pitch, yaw, alpha) {
+      if (alpha <= 0.01) return;
+      var p = [];
+      for (var i = 0; i < pts3D.length; i++) {
+        p.push(project3D(pts3D[i][0], pts3D[i][1], pts3D[i][2], cx, cy, scale, pitch, yaw));
+      }
+      ctx.beginPath();
+      ctx.moveTo(p[0][0], p[0][1]);
+      for (var j = 1; j < p.length; j++) {
+        ctx.lineTo(p[j][0], p[j][1]);
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(255,255,255,' + alpha.toFixed(3) + ')';
+      ctx.fill();
+    }
+
+    function rotAroundLine(x, y, z, axis, pivot, angle) {
+      var c = Math.cos(angle), s = Math.sin(angle);
+      if (axis === 'x') {
+        var dy = y - pivot;
+        return [x, pivot + dy * c - z * s, dy * s + z * c];
+      } else {
+        var dx = x - pivot;
+        return [pivot + dx * c + z * s, y, -dx * s + z * c];
+      }
+    }
+
+    function renderLogoFrame(ctx, w, h, phase) {
+      ctx.clearRect(0, 0, w, h);
+      var cx = w * 0.5;
+      var cy = h * 0.5;
+      var S = w * 0.36; // matches 24dp crisp square in 34dp canvas
+
+      // Square geometry in normalized [-1, 1] space
+      // 4 separated bars forming notched square O:
+      var barW = 0.34; // thickness
+      var inner = 1.0 - barW; // 0.66
+      var gap = 0.05;
+      var span = inner - gap; // 0.61
+
+      // Wave timeline inside 1600ms:
+      // 0.00..0.28: Fold wave (top -> left -> right -> bottom) into 3D perspective & vanish
+      // 0.28..0.38: Brief clean hold
+      // 0.38..0.68: Unfold wave (bottom -> right -> left -> top) back into flat 4-bar square
+      // 0.68..1.00: Crisp flat square hold
+      var fTop, fLeft, fRight, fBottom;
+      var tiltEnv = 0;
+
+      if (phase < 0.28) {
+        var u = phase / 0.28;
+        fTop = easeInOutCubic(clamp01((u - 0.00) / 0.45));
+        fLeft = easeInOutCubic(clamp01((u - 0.14) / 0.45));
+        fRight = easeInOutCubic(clamp01((u - 0.34) / 0.45));
+        fBottom = easeInOutCubic(clamp01((u - 0.50) / 0.48));
+        tiltEnv = Math.sin(clamp01(u) * Math.PI);
+      } else if (phase < 0.38) {
+        fTop = fLeft = fRight = fBottom = 1;
+        tiltEnv = 0;
+      } else if (phase < 0.68) {
+        var v = (phase - 0.38) / 0.30;
+        fBottom = 1 - easeInOutCubic(clamp01((v - 0.00) / 0.48));
+        fRight = 1 - easeInOutCubic(clamp01((v - 0.16) / 0.45));
+        fLeft = 1 - easeInOutCubic(clamp01((v - 0.36) / 0.45));
+        fTop = 1 - easeInOutCubic(clamp01((v - 0.52) / 0.46));
+        tiltEnv = Math.sin(clamp01(v) * Math.PI);
+      } else {
+        fTop = fLeft = fRight = fBottom = 0;
+        tiltEnv = 0;
+      }
+
+      var pitch = 0.34 * tiltEnv;
+      var yaw = -0.32 * tiltEnv;
+      var halfPi = Math.PI * 0.52;
+
+      // Top bar folds backward around y = -inner
+      var aTop = fTop * halfPi;
+      var ptsTop = [
+        rotAroundLine(-span, -1, 0, 'x', -inner, aTop),
+        rotAroundLine( span, -1, 0, 'x', -inner, aTop),
+        rotAroundLine( span, -inner, 0, 'x', -inner, aTop),
+        rotAroundLine(-span, -inner, 0, 'x', -inner, aTop)
+      ];
+
+      // Left bar folds inward around x = -inner
+      var aLeft = -fLeft * halfPi;
+      var ptsLeft = [
+        rotAroundLine(-1, -span, 0, 'y', -inner, aLeft),
+        rotAroundLine(-inner, -span, 0, 'y', -inner, aLeft),
+        rotAroundLine(-inner,  span, 0, 'y', -inner, aLeft),
+        rotAroundLine(-1,  span, 0, 'y', -inner, aLeft)
+      ];
+
+      // Right bar folds inward around x = +inner
+      var aRight = fRight * halfPi;
+      var ptsRight = [
+        rotAroundLine(inner, -span, 0, 'y', inner, aRight),
+        rotAroundLine(1, -span, 0, 'y', inner, aRight),
+        rotAroundLine(1,  span, 0, 'y', inner, aRight),
+        rotAroundLine(inner,  span, 0, 'y', inner, aRight)
+      ];
+
+      // Bottom bar folds inward around y = +inner
+      var aBottom = -fBottom * halfPi;
+      var ptsBottom = [
+        rotAroundLine(-span, inner, 0, 'x', inner, aBottom),
+        rotAroundLine( span, inner, 0, 'x', inner, aBottom),
+        rotAroundLine( span, 1, 0, 'x', inner, aBottom),
+        rotAroundLine(-span, 1, 0, 'x', inner, aBottom)
+      ];
+
+      draw3DBar(ctx, ptsTop, cx, cy, S, pitch, yaw, clamp01(1 - fTop * 1.15));
+      draw3DBar(ctx, ptsLeft, cx, cy, S, pitch, yaw, clamp01(1 - fLeft * 1.15));
+      draw3DBar(ctx, ptsBottom, cx, cy, S, pitch, yaw, clamp01(1 - fBottom * 1.15));
+      draw3DBar(ctx, ptsRight, cx, cy, S, pitch, yaw, clamp01(1 - fRight * 1.15));
+    }
+
+    function animateLogos(now) {
+      var phase = ((now - animStart) % CYCLE_MS) / CYCLE_MS;
+      for (var i = 0; i < logoCanvases.length; i++) {
+        var cv = logoCanvases[i];
+        var ctx = cv.getContext('2d');
+        if (ctx) {
+          renderLogoFrame(ctx, cv.width, cv.height, phase);
+        }
+      }
+      window.requestAnimationFrame(animateLogos);
+    }
+
+    // ===== 9. Editor Modal Logic =====
+    var editorModal = document.getElementById('editorModal');
+    var modalTitle = document.getElementById('modalTitle');
+    var prefixBtns = document.querySelectorAll('.prefix-btn');
+    var inputRouteNum = document.getElementById('inputRouteNum');
+    var inputRouteTitle = document.getElementById('inputRouteTitle');
+    var inputDate = document.getElementById('inputDate');
+    var inputTime = document.getElementById('inputTime');
+    var inputPrice = document.getElementById('inputPrice');
+    var suggestionsWrap = document.getElementById('suggestionsWrap');
+    var statusToggle = document.getElementById('statusToggle');
+    var statusLabel = document.getElementById('statusLabel');
+    var btnNow = document.getElementById('btnNow');
+    var btnDelete = document.getElementById('btnDelete');
+    var btnCancel = document.getElementById('btnCancel');
+    var btnSave = document.getElementById('btnSave');
+    var routesStatus = document.getElementById('routesStatus');
+    var btnUploadRoutes = document.getElementById('btnUploadRoutes');
+    var routesFileInput = document.getElementById('routesFileInput');
+
+    function updateRoutesStatusLabel() {
+      var cnt = Object.keys(routesDb).length;
+      routesStatus.textContent = 'В базе маршрутов: ' + cnt;
+    }
+
+    function setSelectedPrefix(pref) {
+      selectedPrefix = pref;
+      for (var i = 0; i < prefixBtns.length; i++) {
+        prefixBtns[i].classList.toggle('selected', prefixBtns[i].getAttribute('data-prefix') === pref);
+      }
+    }
+
+    function setModalStatus(isActive, adjustDateAndTime) {
+      modalIsActive = isActive;
+      statusToggle.classList.toggle('on', isActive);
+      statusToggle.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+      statusLabel.textContent = isActive ? 'Статус: Активный (зелёный)' : 'Статус: Архивный (красный)';
+      if (adjustDateAndTime) {
+        if (isActive) {
+          inputDate.value = getTodayDate();
+          inputTime.value = getCurrentTime();
+        } else {
+          inputDate.value = getYesterdayDate();
+          inputTime.value = randomArchiveTime(7, 22);
+        }
+        manualDateEdited = false;
+      }
+    }
+
+    function updateRouteAutoFill() {
+      var num = inputRouteNum.value.trim();
+      suggestionsWrap.innerHTML = '';
+      suggestionsWrap.classList.add('hidden');
+      if (!num) return;
+
+      var exactKey = selectedPrefix + '_' + num.toUpperCase();
+      var matches = findRoutesByNum(num);
+
+      if (routesDb[exactKey]) {
+        inputRouteTitle.value = routesDb[exactKey].name;
+      } else if (matches.length === 1) {
+        setSelectedPrefix(matches[0].prefix);
+        inputRouteTitle.value = matches[0].name;
+      }
+
+      if (matches.length > 1) {
+        suggestionsWrap.classList.remove('hidden');
+        for (var i = 0; i < matches.length; i++) {
+          (function(item) {
+            var chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'suggestion-chip';
+            chip.textContent = item.prefix + ' №' + item.num + ' · ' + item.name;
+            chip.addEventListener('click', function() {
+              setSelectedPrefix(item.prefix);
+              inputRouteNum.value = item.num;
+              inputRouteTitle.value = item.name;
+              suggestionsWrap.classList.add('hidden');
+            });
+            suggestionsWrap.appendChild(chip);
+          })(matches[i]);
+        }
+      }
+    }
+
+    for (var pb = 0; pb < prefixBtns.length; pb++) {
+      prefixBtns[pb].addEventListener('click', function() {
+        setSelectedPrefix(this.getAttribute('data-prefix'));
+        updateRouteAutoFill();
+      });
+    }
+
+    inputRouteNum.addEventListener('input', updateRouteAutoFill);
+    inputDate.addEventListener('input', function() { manualDateEdited = true; });
+
+    statusToggle.addEventListener('click', function() {
+      setModalStatus(!modalIsActive, true);
+    });
+
+    btnNow.addEventListener('click', function() {
+      inputDate.value = getTodayDate();
+      inputTime.value = getCurrentTime();
+      manualDateEdited = false;
+    });
+
+    function openEditor(ticketId) {
+      editingId = ticketId;
+      manualDateEdited = false;
+      suggestionsWrap.innerHTML = '';
+      suggestionsWrap.classList.add('hidden');
+      updateRoutesStatusLabel();
+
+      if (ticketId === null) {
+        modalTitle.textContent = 'Новый билет';
+        btnSave.textContent = 'Создать';
+        btnDelete.classList.add('hidden');
+        setSelectedPrefix('Т');
+        inputRouteNum.value = '82';
+        inputRouteTitle.value = routesDb['Т_82'] ? routesDb['Т_82'].name : 'Корженевского - ДС "Серебрянка"';
+        inputDate.value = getTodayDate();
+        inputTime.value = getCurrentTime();
+        inputPrice.value = '1,2';
+        setModalStatus(true, false);
+      } else {
+        var found = null;
+        for (var i = 0; i < tickets.length; i++) {
+          if (tickets[i].id === ticketId) {
+            found = tickets[i];
+            break;
+          }
+        }
+        if (!found) return;
+        modalTitle.textContent = 'Редактировать билет';
+        btnSave.textContent = 'Сохранить';
+        btnDelete.classList.toggle('hidden', tickets.length <= 1);
+        setSelectedPrefix(found.transportPrefix || 'Т');
+        inputRouteNum.value = found.routeNumber || '';
+        inputRouteTitle.value = found.routeTitle || '';
+        inputDate.value = found.purchaseDate || getTodayDate();
+        inputTime.value = found.purchaseTime || getCurrentTime();
+        inputPrice.value = found.price || '1,2';
+        setModalStatus(!!found.isActive, false);
+      }
+
+      editorModal.classList.add('open');
+    }
+
+    function closeEditor() {
+      editorModal.classList.remove('open');
+    }
+
+    fabBuy.addEventListener('click', function() { openEditor(null); });
+    helpBtn.addEventListener('click', function() {
+      openEditor(tickets.length > 0 ? tickets[0].id : null);
+    });
+    btnCancel.addEventListener('click', closeEditor);
+    editorModal.addEventListener('click', function(e) {
+      if (e.target === editorModal) closeEditor();
+    });
+
+    btnDelete.addEventListener('click', function() {
+      if (editingId === null || tickets.length <= 1) return;
+      tickets = tickets.filter(function(item) { return item.id !== editingId; });
+      saveTickets();
+      renderTickets();
+      closeEditor();
+    });
+
+    btnSave.addEventListener('click', function() {
+      var rNum = inputRouteNum.value.trim() || '82';
+      var rTitle = inputRouteTitle.value.trim();
+      var rPrice = inputPrice.value.trim() || '1,2';
+      var rDate = inputDate.value.trim() || (modalIsActive ? getTodayDate() : getYesterdayDate());
+      var rTime = inputTime.value.trim() || (modalIsActive ? getCurrentTime() : randomArchiveTime(7, 22));
+      var rKey = selectedPrefix + '_' + rNum.toUpperCase();
+      var op = routesDb[rKey] ? routesDb[rKey].operator : '';
+
+      if (editingId === null) {
+        if (modalIsActive) {
+          var yest = getYesterdayDate();
+          for (var i = 0; i < tickets.length; i++) {
+            if (tickets[i].isActive) {
+              tickets[i].isActive = false;
+              tickets[i].purchaseDate = yest;
+              tickets[i].purchaseTime = randomArchiveTime(7, 22);
+              tickets[i].autoYesterday = true;
+            }
+          }
+        }
+        tickets.unshift({
+          id: Date.now(),
+          city: 'Минск',
+          carrier: 'Государственное предприятие "Минсктранс"',
+          regNumber: genRegNumber(op),
+          transportPrefix: selectedPrefix,
+          routeNumber: rNum,
+          routeTitle: rTitle,
+          vehicleNumber: genVehicleNumber(),
+          ticketNumber: genTicketNumber(),
+          purchaseDate: rDate,
+          purchaseTime: rTime,
+          price: rPrice,
+          ticketType: 'Разовый',
+          isActive: modalIsActive,
+          autoYesterday: !modalIsActive && !manualDateEdited
+        });
+        setTab('transport');
+      } else {
+        for (var j = 0; j < tickets.length; j++) {
+          if (tickets[j].id === editingId) {
+            tickets[j].transportPrefix = selectedPrefix;
+            tickets[j].routeNumber = rNum;
+            tickets[j].routeTitle = rTitle;
+            tickets[j].purchaseDate = rDate;
+            tickets[j].purchaseTime = rTime;
+            tickets[j].price = rPrice;
+            tickets[j].isActive = modalIsActive;
+            tickets[j].autoYesterday = !modalIsActive && !manualDateEdited;
+            tickets[j].regNumber = genRegNumber(op);
+            tickets[j].vehicleNumber = genVehicleNumber();
+            tickets[j].ticketNumber = genTicketNumber();
+            break;
+          }
+        }
+      }
+
+      saveTickets();
+      renderTickets();
+      closeEditor();
+    });
+
+    // Import routes.txt (auto-detects UTF-8 vs Windows-1251)
+    btnUploadRoutes.addEventListener('click', function() {
+      routesFileInput.value = '';
+      routesFileInput.click();
+    });
+
+    routesFileInput.addEventListener('change', function(e) {
+      var file = e.target.files && e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function() {
+        var buf = reader.result;
+        var text = '';
+        try {
+          text = new TextDecoder('utf-8').decode(buf);
+          if (text.indexOf('\uFFFD') !== -1 || text.indexOf('RouteNum') === -1) {
+            text = new TextDecoder('windows-1251').decode(buf);
+          }
+        } catch (err) {
+          text = String(buf || '');
+        }
+        var parsed = parseMinsktransRoutes(text);
+        if (parsed) {
+          routesDb = parsed;
+          safeSet(STORAGE_ROUTES, JSON.stringify(routesDb));
+          updateRoutesStatusLabel();
+          updateRouteAutoFill();
+        } else {
+          routesStatus.textContent = 'Ошибка формата routes.txt';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    // ===== 10. Smart Fullscreen Button (Android Chrome only; auto-hidden on iOS & PWA standalone) =====
+    var fullscreenBtn = document.getElementById('fullscreenBtn');
+    var docEl = document.documentElement;
+    var supportsFullscreen = !!(docEl.requestFullscreen || docEl.webkitRequestFullscreen);
+
+    function isStandaloneOrFullscreen() {
+      var fs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      var iosStandalone = window.navigator.standalone === true;
+      var displayStandalone = window.matchMedia && (
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: fullscreen)').matches
+      );
+      return fs || iosStandalone || displayStandalone;
+    }
+
+    function updateFullscreenBtn() {
+      if (!supportsFullscreen || isStandaloneOrFullscreen()) {
+        fullscreenBtn.classList.add('hidden');
+      } else {
+        fullscreenBtn.classList.remove('hidden');
+      }
+    }
+
+    fullscreenBtn.addEventListener('click', function() {
+      try {
+        if (docEl.requestFullscreen) {
+          docEl.requestFullscreen().catch(function() {});
+        } else if (docEl.webkitRequestFullscreen) {
+          docEl.webkitRequestFullscreen();
+        }
+      } catch (e) {}
+    });
+
+    document.addEventListener('fullscreenchange', updateFullscreenBtn);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenBtn);
+    window.addEventListener('resize', updateFullscreenBtn);
+
+    // ===== 11. Register Service Worker for Offline Mode (HTTPS / localhost) =====
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('./sw.js').catch(function() {});
+      });
+    }
+
+    // ===== 12. Boot =====
+    renderTickets();
+    updateFullscreenBtn();
+    window.requestAnimationFrame(animateLogos);
+  })();
+  </script>
+</body>
+</html>
