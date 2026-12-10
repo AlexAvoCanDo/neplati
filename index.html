@@ -795,6 +795,23 @@
       display: none;
     }
 
+    .copy-qr-btn {
+      margin-top: 7px;
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background-color: rgba(255, 255, 255, 0.10);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-block;
+    }
+
+    .copy-qr-btn:active {
+      background-color: rgba(255, 255, 255, 0.22);
+    }
+
     /* Camera QR Scanner Overlay */
     .scanner-backdrop {
       position: fixed;
@@ -2274,6 +2291,7 @@
       editingId = ticketId;
       manualDateEdited = false;
       manualRegEdited = false;
+      lastScannedRawQr = null;
       scanResultBox.classList.add('hidden');
       scanResultBox.classList.remove('warn');
       scanResultBox.textContent = '';
@@ -2339,6 +2357,15 @@
     btnDelete.addEventListener('click', function() {
       if (editingId === null || tickets.length <= 1) return;
       tickets = tickets.filter(function(item) { return item.id !== editingId; });
+      if (lastScannedRawQr) {
+        saveQrBinding(lastScannedRawQr, {
+          regNumber: inputRegNum.value.trim(),
+          vehicleNumber: inputVehicleNum.value.trim(),
+          transportPrefix: selectedPrefix,
+          routeNumber: rNum,
+          routeTitle: rTitle
+        });
+      }
       saveTickets();
       renderTickets();
       closeEditor();
@@ -2466,7 +2493,45 @@
       reader.readAsArrayBuffer(file);
     });
 
-    // ===== 9B. Smart QR Parser & Camera Scanner =====
+    // ===== 9B. Smart QR Parser, EMVCo TLV Decoder, Sticker Bindings & Camera Scanner =====
+    var STORAGE_QR_BINDINGS = 'oplati_qr_bindings_v1';
+    var lastScannedRawQr = null;
+
+    function loadQrBindings() {
+      var raw = safeGet(STORAGE_QR_BINDINGS);
+      if (raw) {
+        try {
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') return parsed;
+        } catch (e) {}
+      }
+      return {};
+    }
+
+    var qrBindings = loadQrBindings();
+
+    function saveQrBinding(rawQr, data) {
+      if (!rawQr) return;
+      var key = String(rawQr).trim();
+      if (!key) return;
+      qrBindings[key] = {
+        regNumber: data.regNumber || '',
+        vehicleNumber: data.vehicleNumber || '',
+        transportPrefix: data.transportPrefix || 'Т',
+        routeNumber: data.routeNumber || '',
+        routeTitle: data.routeTitle || ''
+      };
+      safeSet(STORAGE_QR_BINDINGS, JSON.stringify(qrBindings));
+    }
+
+    function normalizeVehicleNum(digits) {
+      var d = String(digits || '').replace(/\D/g, '');
+      if (d.length === 7) return d;
+      if (d.length === 6) return '0' + d;
+      if (d.length === 8 && d.charAt(0) === '0') return d.slice(1);
+      return null;
+    }
+
     function inferPrefixFromText(txt) {
       var low = String(txt || '').toLowerCase();
       if (/trol|трол|_т_|^т$/.test(low)) return 'Т';
@@ -2476,10 +2541,53 @@
       return null;
     }
 
+    // EMVCo / NBRB TLV parser (for QR strings starting with 000201...)
+    function parseEmvcoTlv(str) {
+      var map = {};
+      var i = 0;
+      while (i + 4 <= str.length) {
+        var tag = str.slice(i, i + 2);
+        var lenStr = str.slice(i + 2, i + 4);
+        if (!/^\d{2}$/.test(tag) || !/^\d{2}$/.test(lenStr)) break;
+        var len = parseInt(lenStr, 10);
+        if (i + 4 + len > str.length) break;
+        var val = str.slice(i + 4, i + 4 + len);
+        map[tag] = val;
+        i += 4 + len;
+      }
+      return i === str.length ? map : null;
+    }
+
+    function extractIdsFromToken(token, res) {
+      var s = String(token || '').trim();
+      if (!s) return;
+      if (!res.transportPrefix) {
+        res.transportPrefix = inferPrefixFromText(s);
+      }
+      // Match 6..8 digit vehicle/terminal numbers even with letter prefixes (e.g. TS0104214, MT104214)
+      var mVeh = s.match(/(?:^|[^0-9])(0\d{6}|\d{6,8})(?:[^0-9]|$)/);
+      if (!res.vehicleNumber && mVeh) {
+        var norm = normalizeVehicleNum(mVeh[1]);
+        if (norm) res.vehicleNumber = norm;
+      }
+      // Match 4-digit board/reg number
+      var all4 = s.match(/(?:^|[^0-9])(\d{4})(?:[^0-9]|$)/g);
+      if (!res.regNumber && all4) {
+        for (var k = 0; k < all4.length; k++) {
+          var d4 = all4[k].replace(/\D/g, '');
+          if (d4 !== '2024' && d4 !== '2025' && d4 !== '2026' && d4 !== '2027') {
+            res.regNumber = d4;
+            break;
+          }
+        }
+      }
+    }
+
     function parseTransportQr(rawText) {
       var raw = String(rawText || '').trim();
       var res = {
         raw: raw,
+        fromSavedBinding: false,
         regNumber: null,
         vehicleNumber: null,
         transportPrefix: null,
@@ -2491,13 +2599,25 @@
       };
       if (!raw) return res;
 
-      // Case 1: Oplati ticket format: BY.LWO.OPLATI.MT|ticket|vehicle|reg|T_82|10122026093906|1,2|...
+      // 0. Check saved user bindings first (for opaque Oplati server UUID/hash stickers)
+      if (qrBindings[raw]) {
+        var saved = qrBindings[raw];
+        res.fromSavedBinding = true;
+        res.regNumber = saved.regNumber || null;
+        res.vehicleNumber = saved.vehicleNumber || null;
+        res.transportPrefix = saved.transportPrefix || null;
+        res.routeNumber = saved.routeNumber || null;
+        res.routeTitle = saved.routeTitle || null;
+        return res;
+      }
+
+      // 1. Oplati ticket format: BY.LWO.OPLATI.MT|ticket|vehicle|reg|T_82|10122026093906|1,2|...
       if (raw.indexOf('OPLATI') !== -1 && raw.indexOf('|') !== -1) {
         var parts = raw.split('|');
         for (var i = 0; i < parts.length; i++) {
           var p = parts[i].trim();
-          if (/^0\d{6}$/.test(p) || (/^\d{7}$/.test(p) && !res.vehicleNumber)) {
-            res.vehicleNumber = p;
+          if (/^0\d{6}$/.test(p) || (/^\d{6,8}$/.test(p) && !res.vehicleNumber)) {
+            res.vehicleNumber = normalizeVehicleNum(p);
           } else if (/^\d{4}$/.test(p) && !res.regNumber) {
             res.regNumber = p;
           } else if (/^(Тм|Т|А|Э)_([0-9А-ЯA-Z]+)$/i.test(p)) {
@@ -2514,7 +2634,49 @@
         return res;
       }
 
-      // Case 2: JSON payload
+      // 2. EMVCo / Belarus QR payment standard (starts with 000201)
+      if (/^000201/.test(raw)) {
+        var topTlv = parseEmvcoTlv(raw);
+        if (topTlv) {
+          // Tag 62: Additional Data Field Template (07 = Terminal Label, 03 = Store, 05 = Reference, 01 = Bill)
+          if (topTlv['62']) {
+            var sub62 = parseEmvcoTlv(topTlv['62']);
+            if (sub62) {
+              var order62 = ['07', '05', '03', '01', '02', '08'];
+              for (var s6 = 0; s6 < order62.length; s6++) {
+                var val62 = sub62[order62[s6]];
+                if (val62) extractIdsFromToken(val62, res);
+              }
+            }
+          }
+          // Tags 26..51: Merchant Account Information (e.g. LWO / Oplati subtags)
+          for (var tNum = 26; tNum <= 51; tNum++) {
+            var tKey = String(tNum);
+            if (topTlv[tKey]) {
+              var subM = parseEmvcoTlv(topTlv[tKey]);
+              if (subM) {
+                for (var sk in subM) {
+                  if (Object.prototype.hasOwnProperty.call(subM, sk) && sk !== '00') {
+                    extractIdsFromToken(subM[sk], res);
+                  }
+                }
+              } else {
+                extractIdsFromToken(topTlv[tKey], res);
+              }
+            }
+          }
+          if (topTlv['59']) {
+            var inf59 = inferPrefixFromText(topTlv['59']);
+            if (inf59 && !res.transportPrefix) res.transportPrefix = inf59;
+          }
+          if (res.vehicleNumber && !res.regNumber) {
+            res.regNumber = res.vehicleNumber.slice(-4);
+          }
+          if (res.vehicleNumber || res.regNumber) return res;
+        }
+      }
+
+      // 3. JSON payload
       if (raw.charAt(0) === '{' && raw.charAt(raw.length - 1) === '}') {
         try {
           var obj = JSON.parse(raw);
@@ -2523,7 +2685,7 @@
             var rCand = obj.reg || obj.regNumber || obj.bort || obj.board || obj.num || obj.number;
             var rtCand = obj.route || obj.routeNumber || obj.marshrut;
             var trCand = obj.transport || obj.type || obj.prefix;
-            if (vCand && /^\d{6,8}$/.test(String(vCand).trim())) res.vehicleNumber = String(vCand).trim();
+            if (vCand) res.vehicleNumber = normalizeVehicleNum(vCand);
             if (rCand && /^\d{3,5}$/.test(String(rCand).trim())) res.regNumber = String(rCand).trim();
             if (rtCand) res.routeNumber = String(rtCand).trim();
             if (trCand) res.transportPrefix = inferPrefixFromText(trCand);
@@ -2533,21 +2695,24 @@
         } catch (e) {}
       }
 
-      // Case 3: URL payload (e.g. https://oplati.by/... or https://pay.lwo.by/...?ts=...&reg=...)
+      // 4. URL payload (e.g. https://oplati.by/... or https://pay.lwo.by/...)
       if (/^https?:\/\//i.test(raw) || raw.indexOf('://') !== -1) {
         try {
           var u = new URL(raw);
           var sp = u.searchParams;
-          var vKeys = ['ts', 'vehicle', 'veh', 'tid', 'terminal', 'v', 'code', 'id'];
+          var vKeys = ['ts', 'vehicle', 'veh', 'tid', 'terminal', 'v', 'code', 'id', 't', 'q', 'qr', 'p', 's', 'data'];
           var rKeys = ['reg', 'regnum', 'rn', 'bort', 'board', 'number', 'num', 'n'];
           var rtKeys = ['route', 'marshrut', 'r', 'line'];
           var trKeys = ['type', 'transport', 'tr', 'kind'];
 
           for (var vk = 0; vk < vKeys.length; vk++) {
             var vv = sp.get(vKeys[vk]);
-            if (vv && /^\d{6,8}$/.test(vv.trim())) {
-              res.vehicleNumber = vv.trim();
-              break;
+            if (vv) {
+              var normV = normalizeVehicleNum(vv);
+              if (normV) {
+                res.vehicleNumber = normV;
+                break;
+              }
             }
           }
           for (var rk = 0; rk < rKeys.length; rk++) {
@@ -2575,17 +2740,13 @@
             }
           }
 
-          // Also scan URL path segments (/ts/0104214 or /2521/0104214)
+          // Scan all query param values & URL path segments
+          sp.forEach(function(val) {
+            extractIdsFromToken(val, res);
+          });
           var segs = u.pathname.split('/');
           for (var s = 0; s < segs.length; s++) {
-            var seg = segs[s].trim();
-            if (!res.vehicleNumber && /^0\d{6}$/.test(seg)) {
-              res.vehicleNumber = seg;
-            } else if (!res.vehicleNumber && /^\d{7}$/.test(seg)) {
-              res.vehicleNumber = seg;
-            } else if (!res.regNumber && /^\d{4}$/.test(seg)) {
-              res.regNumber = seg;
-            }
+            extractIdsFromToken(segs[s], res);
           }
           if (!res.transportPrefix) {
             res.transportPrefix = inferPrefixFromText(u.pathname + ' ' + u.search);
@@ -2593,13 +2754,13 @@
         } catch (e) {}
       }
 
-      // Case 4: General text / key=value / numeric fallback
+      // 5. General text / key=value / numeric fallback
       if (!res.transportPrefix) {
         res.transportPrefix = inferPrefixFromText(raw);
       }
-      var mTsLabel = raw.match(/(?:тс|ts|vehicle|id)\s*[:=\-#]?\s*(0?\d{6,7})/i);
+      var mTsLabel = raw.match(/(?:тс|ts|vehicle|terminal|tid|id)\s*[:=\-#]?\s*(0?\d{6,8})/i);
       if (!res.vehicleNumber && mTsLabel) {
-        res.vehicleNumber = mTsLabel[1];
+        res.vehicleNumber = normalizeVehicleNum(mTsLabel[1]);
       }
       var mRegLabel = raw.match(/(?:рег(?:[\.\s]*знак)?|reg|борт|bort)\s*[:=\-#№]?\s*(\d{4})/i);
       if (!res.regNumber && mRegLabel) {
@@ -2610,26 +2771,10 @@
         res.routeNumber = mRouteLabel[1];
       }
 
-      // Standalone 7-digit vehicle number (e.g. 0104214) and 4-digit reg number (e.g. 2521)
-      if (!res.vehicleNumber) {
-        var m7 = raw.match(/(?:^|\D)(0\d{6}|\d{7})(?:\D|$)/);
-        if (m7) res.vehicleNumber = m7[1];
-      }
-      if (!res.regNumber) {
-        var all4 = raw.match(/(?:^|\D)(\d{4})(?:\D|$)/g);
-        if (all4) {
-          for (var k = 0; k < all4.length; k++) {
-            var d4 = all4[k].replace(/\D/g, '');
-            // Avoid picking year 2025/2026 as board number unless nothing else exists
-            if (d4 !== '2025' && d4 !== '2026' && d4 !== '2027') {
-              res.regNumber = d4;
-              break;
-            }
-          }
-        }
+      if (!res.vehicleNumber || !res.regNumber) {
+        extractIdsFromToken(raw, res);
       }
 
-      // If only 7-digit vehicle number was in sticker (e.g. 0104214), derive plausible 4-digit board/reg if missing
       if (res.vehicleNumber && !res.regNumber) {
         res.regNumber = res.vehicleNumber.slice(-4);
       }
@@ -2637,8 +2782,38 @@
       return res;
     }
 
+    function copyTextToClipboard(text, btnEl) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          btnEl.textContent = 'Скопировано!';
+        }).catch(function() {
+          fallbackCopyText(text, btnEl);
+        });
+      } else {
+        fallbackCopyText(text, btnEl);
+      }
+    }
+
+    function fallbackCopyText(text, btnEl) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand('copy');
+        btnEl.textContent = 'Скопировано!';
+      } catch (e) {
+        btnEl.textContent = 'Не удалось скопировать';
+      }
+      document.body.removeChild(ta);
+    }
+
     function applyScannedQr(rawText) {
-      var info = parseTransportQr(rawText);
+      lastScannedRawQr = String(rawText || '').trim();
+      var info = parseTransportQr(lastScannedRawQr);
       var filled = [];
 
       if (info.transportPrefix) {
@@ -2675,18 +2850,31 @@
         inputPrice.value = info.price;
       }
 
+      scanResultBox.innerHTML = '';
       scanResultBox.classList.remove('hidden');
+
+      var msgDiv = document.createElement('div');
       if (filled.length > 0) {
         scanResultBox.classList.remove('warn');
-        var msg = 'Считано из QR — ' + filled.join(', ');
+        var msg = (info.fromSavedBinding ? 'Загружено из сохранённой наклейки — ' : 'Считано из QR — ') + filled.join(', ');
         if (!info.routeNumber) {
-          msg += '. Укажите номер маршрута ниже (в наклейке ТС он обычно не зашит).';
+          msg += '. Укажите номер маршрута ниже.';
         }
-        scanResultBox.textContent = msg;
+        msgDiv.textContent = msg;
+        scanResultBox.appendChild(msgDiv);
       } else {
         scanResultBox.classList.add('warn');
-        var preview = info.raw.length > 90 ? info.raw.slice(0, 90) + '…' : info.raw;
-        scanResultBox.textContent = 'QR распознан, но номера ТС/рег.знака в нём не найдено: ' + preview;
+        msgDiv.textContent = 'В этом QR зашита серверная ссылка без открытых цифр ТС. Заполните Рег.знак и Номер ТС ниже один раз — приложение запомнит эту наклейку для будущих поездок. Содержимое QR: ' + info.raw;
+        scanResultBox.appendChild(msgDiv);
+
+        var copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'copy-qr-btn';
+        copyBtn.textContent = 'Скопировать текст QR';
+        copyBtn.addEventListener('click', function() {
+          copyTextToClipboard(info.raw, copyBtn);
+        });
+        scanResultBox.appendChild(copyBtn);
       }
     }
 
@@ -2790,7 +2978,6 @@
         scannerVideo.srcObject = stream;
         scannerVideo.play().catch(function() {});
 
-        // Check flashlight (torch) support
         var vTrack = stream.getVideoTracks()[0];
         if (vTrack && vTrack.getCapabilities) {
           var caps = vTrack.getCapabilities();
