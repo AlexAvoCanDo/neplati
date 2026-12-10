@@ -1,4 +1,4 @@
-const CACHE_NAME = 'oplati-pwa-v4';
+const CACHE_NAME = 'oplati-pwa-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -6,11 +6,20 @@ const ASSETS = [
   './apple-touch-icon.png',
   './icon-512.png'
 ];
+const EXTERNAL_ASSETS = [
+  'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js'
+];
 
 self.addEventListener('install', function(event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function(cache) {
-      return cache.addAll(ASSETS);
+      return cache.addAll(ASSETS).then(function() {
+        return Promise.all(
+          EXTERNAL_ASSETS.map(function(url) {
+            return cache.add(url).catch(function() {});
+          })
+        );
+      });
     })
   );
   self.skipWaiting();
@@ -33,9 +42,8 @@ self.addEventListener('fetch', function(event) {
   event.respondWith(
     caches.match(event.request).then(function(cached) {
       if (cached) {
-        // Background update when online
         fetch(event.request).then(function(resp) {
-          if (resp && resp.status === 200 && resp.type === 'basic') {
+          if (resp && (resp.status === 200 || resp.type === 'opaque')) {
             var copy = resp.clone();
             caches.open(CACHE_NAME).then(function(cache) {
               cache.put(event.request, copy);
@@ -45,7 +53,7 @@ self.addEventListener('fetch', function(event) {
         return cached;
       }
       return fetch(event.request).then(function(resp) {
-        if (resp && resp.status === 200 && resp.type === 'basic') {
+        if (resp && (resp.status === 200 || resp.type === 'opaque')) {
           var copy = resp.clone();
           caches.open(CACHE_NAME).then(function(cache) {
             cache.put(event.request, copy);

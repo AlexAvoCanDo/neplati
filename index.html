@@ -752,6 +752,192 @@
       cursor: default;
     }
 
+    .scan-qr-btn {
+      margin-top: 12px;
+      width: 100%;
+      height: 42px;
+      border-radius: 10px;
+      border: 1px solid rgba(3, 128, 255, 0.55);
+      background-color: rgba(3, 128, 255, 0.16);
+      color: #5AC8FA;
+      font-size: 14px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .scan-qr-btn:active {
+      background-color: rgba(3, 128, 255, 0.30);
+    }
+
+    .scan-result-box {
+      margin-top: 9px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background-color: rgba(0, 213, 105, 0.12);
+      border: 1px solid rgba(0, 213, 105, 0.38);
+      color: #B9F6CA;
+      font-size: 12px;
+      line-height: 16px;
+      word-break: break-word;
+    }
+
+    .scan-result-box.warn {
+      background-color: rgba(255, 193, 7, 0.12);
+      border-color: rgba(255, 193, 7, 0.40);
+      color: #FFE082;
+    }
+
+    .scan-result-box.hidden {
+      display: none;
+    }
+
+    /* Camera QR Scanner Overlay */
+    .scanner-backdrop {
+      position: fixed;
+      inset: 0;
+      background: #000000;
+      display: none;
+      flex-direction: column;
+      z-index: 200;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+    }
+
+    .scanner-backdrop.open {
+      display: flex;
+    }
+
+    .scanner-top {
+      height: 52px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(15, 15, 15, 0.92);
+      border-bottom: 1px solid #222228;
+      z-index: 2;
+    }
+
+    .scanner-title {
+      font-size: 17px;
+      font-weight: 500;
+      color: #FFFFFF;
+    }
+
+    .scanner-close-btn {
+      background: none;
+      border: none;
+      color: #5AC8FA;
+      font-size: 15px;
+      font-weight: 500;
+      padding: 8px 4px;
+      cursor: pointer;
+    }
+
+    .scanner-stage {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #000000;
+    }
+
+    .scanner-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .scanner-frame-wrap {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .scanner-box {
+      position: relative;
+      width: 236px;
+      height: 236px;
+      border-radius: 18px;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.56);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      overflow: hidden;
+    }
+
+    .scanner-box::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      border: 3px solid var(--green);
+      clip-path: polygon(
+        0 0, 38px 0, 38px 38px, 0 38px,
+        0 100%, 38px 100%, 38px calc(100% - 38px), 0 calc(100% - 38px),
+        100% 100%, calc(100% - 38px) 100%, calc(100% - 38px) calc(100% - 38px), 100% calc(100% - 38px),
+        100% 0, calc(100% - 38px) 0, calc(100% - 38px) 38px, 100% 38px
+      );
+    }
+
+    .scanner-laser {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      height: 2px;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      animation: scanSweep 2.1s ease-in-out infinite;
+    }
+
+    @keyframes scanSweep {
+      0%, 100% { top: 14px; }
+      50% { top: 218px; }
+    }
+
+    .scanner-hint {
+      margin-top: 22px;
+      padding: 0 24px;
+      text-align: center;
+      color: #FFFFFF;
+      font-size: 14px;
+      line-height: 19px;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    }
+
+    .scanner-bottom {
+      padding: 14px 16px 18px;
+      background: rgba(15, 15, 15, 0.94);
+      border-top: 1px solid #222228;
+      display: flex;
+      gap: 10px;
+      z-index: 2;
+    }
+
+    .scanner-action-btn {
+      flex: 1;
+      height: 44px;
+      border-radius: 11px;
+      border: 1px solid #3A3A44;
+      background: #23232B;
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .scanner-action-btn.hidden {
+      display: none;
+    }
+
     .modal-actions {
       margin-top: 16px;
       display: flex;
@@ -879,7 +1065,19 @@
   <div class="modal-backdrop" id="editorModal" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="modal-title" id="modalTitle">Новый билет</div>
-      <div class="modal-sub">Номер ТС, рег.знак, номер билета и QR сгенерируются автоматически</div>
+      <div class="modal-sub">Отсканируйте QR в транспорте или заполните данные вручную</div>
+
+      <button type="button" class="scan-qr-btn" id="btnOpenScanner">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+          <path d="M4 8V6a2 2 0 0 1 2-2h2M20 8V6a2 2 0 0 0-2-2h-2M4 16v2a2 2 0 0 0 2 2h2M20 16v2a2 2 0 0 1-2 2h-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <rect x="7" y="7" width="4" height="4" rx="0.8" stroke="currentColor" stroke-width="1.8"/>
+          <rect x="13" y="7" width="4" height="4" rx="0.8" stroke="currentColor" stroke-width="1.8"/>
+          <rect x="7" y="13" width="4" height="4" rx="0.8" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M13 13h2v2h-2zm2 2h2v2h-2z" fill="currentColor"/>
+        </svg>
+        <span>Сканировать QR в транспорте</span>
+      </button>
+      <div class="scan-result-box hidden" id="scanResultBox"></div>
 
       <div class="prefix-row" id="prefixRow">
         <button type="button" class="prefix-btn selected" data-prefix="Т">Т</button>
@@ -898,6 +1096,17 @@
       <div class="field-group">
         <label class="field-label" for="inputRouteTitle">Направление (подставляется из базы)</label>
         <input class="field-input" id="inputRouteTitle" type="text" autocomplete="off" placeholder='Корженевского - ДС "Серебрянка"' />
+      </div>
+
+      <div class="field-row-2">
+        <div class="field-group" style="margin-top:0;">
+          <label class="field-label" for="inputRegNum">Рег.знак (борт)</label>
+          <input class="field-input" id="inputRegNum" type="text" inputmode="numeric" autocomplete="off" placeholder="2521" />
+        </div>
+        <div class="field-group" style="margin-top:0;">
+          <label class="field-label" for="inputVehicleNum">Номер ТС</label>
+          <input class="field-input" id="inputVehicleNum" type="text" inputmode="numeric" autocomplete="off" placeholder="0104214" />
+        </div>
       </div>
 
       <div class="field-row-2">
@@ -946,6 +1155,30 @@
     </div>
   </div>
 
+
+  <!-- Camera QR Scanner Overlay -->
+  <div class="scanner-backdrop" id="scannerModal" role="dialog" aria-modal="true">
+    <div class="scanner-top">
+      <div class="scanner-title">Сканирование QR-кода</div>
+      <button type="button" class="scanner-close-btn" id="btnCloseScanner">Закрыть</button>
+    </div>
+    <div class="scanner-stage">
+      <video class="scanner-video" id="scannerVideo" playsinline muted autoplay></video>
+      <div class="scanner-frame-wrap">
+        <div class="scanner-box">
+          <div class="scanner-laser"></div>
+        </div>
+        <div class="scanner-hint" id="scannerHint">Наведите камеру на наклейку с QR-кодом в салоне транспорта</div>
+      </div>
+    </div>
+    <div class="scanner-bottom">
+      <button type="button" class="scanner-action-btn hidden" id="btnToggleTorch">Фонарик</button>
+      <button type="button" class="scanner-action-btn" id="btnPickQrPhoto">Выбрать фото QR</button>
+      <input type="file" class="hidden-file-input" id="qrPhotoInput" accept="image/*" />
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" async></script>
   <script>
   (function() {
     'use strict';
@@ -1917,6 +2150,18 @@
     var btnUploadRoutes = document.getElementById('btnUploadRoutes');
     var routesFileInput = document.getElementById('routesFileInput');
     var btnClearOld = document.getElementById('btnClearOld');
+    var inputRegNum = document.getElementById('inputRegNum');
+    var inputVehicleNum = document.getElementById('inputVehicleNum');
+    var btnOpenScanner = document.getElementById('btnOpenScanner');
+    var scanResultBox = document.getElementById('scanResultBox');
+    var scannerModal = document.getElementById('scannerModal');
+    var scannerVideo = document.getElementById('scannerVideo');
+    var scannerHint = document.getElementById('scannerHint');
+    var btnCloseScanner = document.getElementById('btnCloseScanner');
+    var btnToggleTorch = document.getElementById('btnToggleTorch');
+    var btnPickQrPhoto = document.getElementById('btnPickQrPhoto');
+    var qrPhotoInput = document.getElementById('qrPhotoInput');
+    var manualRegEdited = false;
 
     function updateRoutesStatusLabel() {
       var cnt = Object.keys(routesDb).length;
@@ -1972,9 +2217,15 @@
 
       if (routesDb[exactKey]) {
         inputRouteTitle.value = routesDb[exactKey].name;
+        if (!manualRegEdited) {
+          inputRegNum.value = genRegNumber(routesDb[exactKey].operator);
+        }
       } else if (matches.length === 1) {
         setSelectedPrefix(matches[0].prefix);
         inputRouteTitle.value = matches[0].name;
+        if (!manualRegEdited) {
+          inputRegNum.value = genRegNumber(matches[0].operator);
+        }
       }
 
       if (matches.length > 1) {
@@ -2006,6 +2257,8 @@
 
     inputRouteNum.addEventListener('input', updateRouteAutoFill);
     inputDate.addEventListener('input', function() { manualDateEdited = true; });
+    inputRegNum.addEventListener('input', function() { manualRegEdited = true; });
+    inputVehicleNum.addEventListener('input', function() { manualRegEdited = true; });
 
     statusToggle.addEventListener('click', function() {
       setModalStatus(!modalIsActive, true);
@@ -2020,6 +2273,10 @@
     function openEditor(ticketId) {
       editingId = ticketId;
       manualDateEdited = false;
+      manualRegEdited = false;
+      scanResultBox.classList.add('hidden');
+      scanResultBox.classList.remove('warn');
+      scanResultBox.textContent = '';
       suggestionsWrap.innerHTML = '';
       suggestionsWrap.classList.add('hidden');
       updateRoutesStatusLabel();
@@ -2032,6 +2289,8 @@
         setSelectedPrefix('Т');
         inputRouteNum.value = '82';
         inputRouteTitle.value = routesDb['Т_82'] ? routesDb['Т_82'].name : 'Корженевского - ДС "Серебрянка"';
+        inputRegNum.value = genRegNumber(routesDb['Т_82'] ? routesDb['Т_82'].operator : 'ТП-2');
+        inputVehicleNum.value = genVehicleNumber();
         inputDate.value = getTodayDate();
         inputTime.value = getCurrentTime();
         inputPrice.value = '1,2';
@@ -2051,9 +2310,12 @@
         setSelectedPrefix(found.transportPrefix || 'Т');
         inputRouteNum.value = found.routeNumber || '';
         inputRouteTitle.value = found.routeTitle || '';
+        inputRegNum.value = found.regNumber || genRegNumber('');
+        inputVehicleNum.value = found.vehicleNumber || genVehicleNumber();
         inputDate.value = found.purchaseDate || getTodayDate();
         inputTime.value = found.purchaseTime || getCurrentTime();
         inputPrice.value = found.price || '1,2';
+        manualRegEdited = true;
         setModalStatus(!!found.isActive, false);
       }
 
@@ -2061,6 +2323,7 @@
     }
 
     function closeEditor() {
+      stopScanner();
       editorModal.classList.remove('open');
     }
 
@@ -2125,15 +2388,17 @@
             }
           }
         }
+        var finalReg = inputRegNum.value.trim() || genRegNumber(op);
+        var finalVeh = inputVehicleNum.value.trim() || genVehicleNumber();
         tickets.unshift({
           id: Date.now(),
           city: 'Минск',
           carrier: 'Государственное предприятие "Минсктранс"',
-          regNumber: genRegNumber(op),
+          regNumber: finalReg,
           transportPrefix: selectedPrefix,
           routeNumber: rNum,
           routeTitle: rTitle,
-          vehicleNumber: genVehicleNumber(),
+          vehicleNumber: finalVeh,
           ticketNumber: genTicketNumber(),
           purchaseDate: rDate,
           purchaseTime: rTime,
@@ -2154,8 +2419,8 @@
             tickets[j].price = rPrice;
             tickets[j].isActive = modalIsActive;
             tickets[j].autoYesterday = !modalIsActive && !manualDateEdited;
-            tickets[j].regNumber = genRegNumber(op);
-            tickets[j].vehicleNumber = genVehicleNumber();
+            tickets[j].regNumber = inputRegNum.value.trim() || genRegNumber(op);
+            tickets[j].vehicleNumber = inputVehicleNum.value.trim() || genVehicleNumber();
             tickets[j].ticketNumber = genTicketNumber();
             break;
           }
@@ -2199,6 +2464,402 @@
         }
       };
       reader.readAsArrayBuffer(file);
+    });
+
+    // ===== 9B. Smart QR Parser & Camera Scanner =====
+    function inferPrefixFromText(txt) {
+      var low = String(txt || '').toLowerCase();
+      if (/trol|трол|_т_|^т$/.test(low)) return 'Т';
+      if (/tram|трам|тм/.test(low)) return 'Тм';
+      if (/elec|электр|^э$/.test(low)) return 'Э';
+      if (/bus|авт|^а$/.test(low)) return 'А';
+      return null;
+    }
+
+    function parseTransportQr(rawText) {
+      var raw = String(rawText || '').trim();
+      var res = {
+        raw: raw,
+        regNumber: null,
+        vehicleNumber: null,
+        transportPrefix: null,
+        routeNumber: null,
+        routeTitle: null,
+        purchaseDate: null,
+        purchaseTime: null,
+        price: null
+      };
+      if (!raw) return res;
+
+      // Case 1: Oplati ticket format: BY.LWO.OPLATI.MT|ticket|vehicle|reg|T_82|10122026093906|1,2|...
+      if (raw.indexOf('OPLATI') !== -1 && raw.indexOf('|') !== -1) {
+        var parts = raw.split('|');
+        for (var i = 0; i < parts.length; i++) {
+          var p = parts[i].trim();
+          if (/^0\d{6}$/.test(p) || (/^\d{7}$/.test(p) && !res.vehicleNumber)) {
+            res.vehicleNumber = p;
+          } else if (/^\d{4}$/.test(p) && !res.regNumber) {
+            res.regNumber = p;
+          } else if (/^(Тм|Т|А|Э)_([0-9А-ЯA-Z]+)$/i.test(p)) {
+            var rm = p.match(/^(Тм|Т|А|Э)_([0-9А-ЯA-Z]+)$/i);
+            res.transportPrefix = rm[1];
+            res.routeNumber = rm[2];
+          } else if (/^\d{14}$/.test(p)) {
+            res.purchaseDate = p.slice(0, 2) + '.' + p.slice(2, 4) + '.' + p.slice(4, 8);
+            res.purchaseTime = p.slice(8, 10) + ':' + p.slice(10, 12) + ':' + p.slice(12, 14);
+          } else if (/^\d+[.,]\d{1,2}$/.test(p)) {
+            res.price = p.replace('.', ',');
+          }
+        }
+        return res;
+      }
+
+      // Case 2: JSON payload
+      if (raw.charAt(0) === '{' && raw.charAt(raw.length - 1) === '}') {
+        try {
+          var obj = JSON.parse(raw);
+          if (obj && typeof obj === 'object') {
+            var vCand = obj.ts || obj.vehicle || obj.vehicleNumber || obj.veh || obj.id || obj.terminal;
+            var rCand = obj.reg || obj.regNumber || obj.bort || obj.board || obj.num || obj.number;
+            var rtCand = obj.route || obj.routeNumber || obj.marshrut;
+            var trCand = obj.transport || obj.type || obj.prefix;
+            if (vCand && /^\d{6,8}$/.test(String(vCand).trim())) res.vehicleNumber = String(vCand).trim();
+            if (rCand && /^\d{3,5}$/.test(String(rCand).trim())) res.regNumber = String(rCand).trim();
+            if (rtCand) res.routeNumber = String(rtCand).trim();
+            if (trCand) res.transportPrefix = inferPrefixFromText(trCand);
+            if (obj.routeTitle || obj.name) res.routeTitle = String(obj.routeTitle || obj.name).trim();
+            if (res.vehicleNumber || res.regNumber) return res;
+          }
+        } catch (e) {}
+      }
+
+      // Case 3: URL payload (e.g. https://oplati.by/... or https://pay.lwo.by/...?ts=...&reg=...)
+      if (/^https?:\/\//i.test(raw) || raw.indexOf('://') !== -1) {
+        try {
+          var u = new URL(raw);
+          var sp = u.searchParams;
+          var vKeys = ['ts', 'vehicle', 'veh', 'tid', 'terminal', 'v', 'code', 'id'];
+          var rKeys = ['reg', 'regnum', 'rn', 'bort', 'board', 'number', 'num', 'n'];
+          var rtKeys = ['route', 'marshrut', 'r', 'line'];
+          var trKeys = ['type', 'transport', 'tr', 'kind'];
+
+          for (var vk = 0; vk < vKeys.length; vk++) {
+            var vv = sp.get(vKeys[vk]);
+            if (vv && /^\d{6,8}$/.test(vv.trim())) {
+              res.vehicleNumber = vv.trim();
+              break;
+            }
+          }
+          for (var rk = 0; rk < rKeys.length; rk++) {
+            var rv = sp.get(rKeys[rk]);
+            if (rv && /^\d{3,5}$/.test(rv.trim())) {
+              res.regNumber = rv.trim();
+              break;
+            }
+          }
+          for (var rtk = 0; rtk < rtKeys.length; rtk++) {
+            var rtv = sp.get(rtKeys[rtk]);
+            if (rtv && rtv.trim()) {
+              res.routeNumber = rtv.trim();
+              break;
+            }
+          }
+          for (var tk = 0; tk < trKeys.length; tk++) {
+            var tv = sp.get(trKeys[tk]);
+            if (tv) {
+              var inf = inferPrefixFromText(tv);
+              if (inf) {
+                res.transportPrefix = inf;
+                break;
+              }
+            }
+          }
+
+          // Also scan URL path segments (/ts/0104214 or /2521/0104214)
+          var segs = u.pathname.split('/');
+          for (var s = 0; s < segs.length; s++) {
+            var seg = segs[s].trim();
+            if (!res.vehicleNumber && /^0\d{6}$/.test(seg)) {
+              res.vehicleNumber = seg;
+            } else if (!res.vehicleNumber && /^\d{7}$/.test(seg)) {
+              res.vehicleNumber = seg;
+            } else if (!res.regNumber && /^\d{4}$/.test(seg)) {
+              res.regNumber = seg;
+            }
+          }
+          if (!res.transportPrefix) {
+            res.transportPrefix = inferPrefixFromText(u.pathname + ' ' + u.search);
+          }
+        } catch (e) {}
+      }
+
+      // Case 4: General text / key=value / numeric fallback
+      if (!res.transportPrefix) {
+        res.transportPrefix = inferPrefixFromText(raw);
+      }
+      var mTsLabel = raw.match(/(?:тс|ts|vehicle|id)\s*[:=\-#]?\s*(0?\d{6,7})/i);
+      if (!res.vehicleNumber && mTsLabel) {
+        res.vehicleNumber = mTsLabel[1];
+      }
+      var mRegLabel = raw.match(/(?:рег(?:[\.\s]*знак)?|reg|борт|bort)\s*[:=\-#№]?\s*(\d{4})/i);
+      if (!res.regNumber && mRegLabel) {
+        res.regNumber = mRegLabel[1];
+      }
+      var mRouteLabel = raw.match(/(?:маршрут|route|№)\s*[:=\-]?\s*(\d{1,3}[А-ЯA-Z]?)/i);
+      if (!res.routeNumber && mRouteLabel) {
+        res.routeNumber = mRouteLabel[1];
+      }
+
+      // Standalone 7-digit vehicle number (e.g. 0104214) and 4-digit reg number (e.g. 2521)
+      if (!res.vehicleNumber) {
+        var m7 = raw.match(/(?:^|\D)(0\d{6}|\d{7})(?:\D|$)/);
+        if (m7) res.vehicleNumber = m7[1];
+      }
+      if (!res.regNumber) {
+        var all4 = raw.match(/(?:^|\D)(\d{4})(?:\D|$)/g);
+        if (all4) {
+          for (var k = 0; k < all4.length; k++) {
+            var d4 = all4[k].replace(/\D/g, '');
+            // Avoid picking year 2025/2026 as board number unless nothing else exists
+            if (d4 !== '2025' && d4 !== '2026' && d4 !== '2027') {
+              res.regNumber = d4;
+              break;
+            }
+          }
+        }
+      }
+
+      // If only 7-digit vehicle number was in sticker (e.g. 0104214), derive plausible 4-digit board/reg if missing
+      if (res.vehicleNumber && !res.regNumber) {
+        res.regNumber = res.vehicleNumber.slice(-4);
+      }
+
+      return res;
+    }
+
+    function applyScannedQr(rawText) {
+      var info = parseTransportQr(rawText);
+      var filled = [];
+
+      if (info.transportPrefix) {
+        setSelectedPrefix(info.transportPrefix);
+        filled.push('Тип: ' + info.transportPrefix);
+      }
+      if (info.regNumber) {
+        inputRegNum.value = info.regNumber;
+        manualRegEdited = true;
+        filled.push('Рег.знак: ' + info.regNumber);
+      }
+      if (info.vehicleNumber) {
+        inputVehicleNum.value = info.vehicleNumber;
+        manualRegEdited = true;
+        filled.push('Номер ТС: ' + info.vehicleNumber);
+      }
+      if (info.routeNumber) {
+        inputRouteNum.value = info.routeNumber;
+        filled.push('Маршрут: №' + info.routeNumber);
+        if (info.routeTitle) {
+          inputRouteTitle.value = info.routeTitle;
+        } else {
+          updateRouteAutoFill();
+        }
+      }
+      if (info.purchaseDate) {
+        inputDate.value = info.purchaseDate;
+        manualDateEdited = true;
+      }
+      if (info.purchaseTime) {
+        inputTime.value = info.purchaseTime;
+      }
+      if (info.price) {
+        inputPrice.value = info.price;
+      }
+
+      scanResultBox.classList.remove('hidden');
+      if (filled.length > 0) {
+        scanResultBox.classList.remove('warn');
+        var msg = 'Считано из QR — ' + filled.join(', ');
+        if (!info.routeNumber) {
+          msg += '. Укажите номер маршрута ниже (в наклейке ТС он обычно не зашит).';
+        }
+        scanResultBox.textContent = msg;
+      } else {
+        scanResultBox.classList.add('warn');
+        var preview = info.raw.length > 90 ? info.raw.slice(0, 90) + '…' : info.raw;
+        scanResultBox.textContent = 'QR распознан, но номера ТС/рег.знака в нём не найдено: ' + preview;
+      }
+    }
+
+    // Camera stream & frame decoding
+    var scannerStream = null;
+    var scannerRafId = null;
+    var scannerLastTick = 0;
+    var torchEnabled = false;
+    var nativeDetector = null;
+    var scanOffscreen = document.createElement('canvas');
+    var scanOffCtx = scanOffscreen.getContext('2d', { willReadFrequently: true });
+
+    if ('BarcodeDetector' in window) {
+      try {
+        nativeDetector = new window.BarcodeDetector({ formats: ['qr_code'] });
+      } catch (e) {
+        nativeDetector = null;
+      }
+    }
+
+    function stopScanner() {
+      if (scannerRafId !== null) {
+        window.cancelAnimationFrame(scannerRafId);
+        scannerRafId = null;
+      }
+      torchEnabled = false;
+      btnToggleTorch.classList.add('hidden');
+      btnToggleTorch.textContent = 'Фонарик';
+      if (scannerStream) {
+        var tracks = scannerStream.getTracks();
+        for (var i = 0; i < tracks.length; i++) {
+          try { tracks[i].stop(); } catch (e) {}
+        }
+        scannerStream = null;
+      }
+      try { scannerVideo.srcObject = null; } catch (e) {}
+      scannerModal.classList.remove('open');
+    }
+
+    function onQrDetected(rawValue) {
+      if (navigator.vibrate) {
+        try { navigator.vibrate(65); } catch (e) {}
+      }
+      stopScanner();
+      applyScannedQr(rawValue);
+    }
+
+    function scanVideoLoop(now) {
+      if (!scannerStream) return;
+      if (now - scannerLastTick >= 85 && scannerVideo.readyState >= 2 && scannerVideo.videoWidth > 0) {
+        scannerLastTick = now;
+        if (nativeDetector) {
+          nativeDetector.detect(scannerVideo).then(function(codes) {
+            if (codes && codes.length > 0 && codes[0].rawValue && scannerStream) {
+              onQrDetected(codes[0].rawValue);
+            }
+          }).catch(function() {});
+        } else if (typeof window.jsQR === 'function') {
+          var vw = scannerVideo.videoWidth;
+          var vh = scannerVideo.videoHeight;
+          var maxDim = 540;
+          var scale = Math.min(1, maxDim / Math.max(vw, vh));
+          var cw = Math.floor(vw * scale);
+          var ch = Math.floor(vh * scale);
+          scanOffscreen.width = cw;
+          scanOffscreen.height = ch;
+          scanOffCtx.drawImage(scannerVideo, 0, 0, cw, ch);
+          var imgData = scanOffCtx.getImageData(0, 0, cw, ch);
+          var code = window.jsQR(imgData.data, cw, ch, { inversionAttempts: 'dontInvert' });
+          if (code && code.data) {
+            onQrDetected(code.data);
+            return;
+          }
+        }
+      }
+      scannerRafId = window.requestAnimationFrame(scanVideoLoop);
+    }
+
+    function openScanner() {
+      scannerHint.textContent = 'Наведите камеру на наклейку с QR-кодом в салоне транспорта';
+      scannerModal.classList.add('open');
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        scannerHint.textContent = 'Камера недоступна в этом режиме. Нажмите «Выбрать фото QR» внизу.';
+        return;
+      }
+
+      navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        },
+        audio: false
+      }).then(function(stream) {
+        if (!scannerModal.classList.contains('open')) {
+          stream.getTracks().forEach(function(t) { t.stop(); });
+          return;
+        }
+        scannerStream = stream;
+        scannerVideo.srcObject = stream;
+        scannerVideo.play().catch(function() {});
+
+        // Check flashlight (torch) support
+        var vTrack = stream.getVideoTracks()[0];
+        if (vTrack && vTrack.getCapabilities) {
+          var caps = vTrack.getCapabilities();
+          if (caps && caps.torch) {
+            btnToggleTorch.classList.remove('hidden');
+          }
+        }
+        scannerLastTick = 0;
+        scannerRafId = window.requestAnimationFrame(scanVideoLoop);
+      }).catch(function() {
+        scannerHint.textContent = 'Нет доступа к камере. Разрешите камеру в браузере или нажмите «Выбрать фото QR».';
+      });
+    }
+
+    btnOpenScanner.addEventListener('click', openScanner);
+    btnCloseScanner.addEventListener('click', stopScanner);
+
+    btnToggleTorch.addEventListener('click', function() {
+      if (!scannerStream) return;
+      var vTrack = scannerStream.getVideoTracks()[0];
+      if (!vTrack || !vTrack.applyConstraints) return;
+      torchEnabled = !torchEnabled;
+      vTrack.applyConstraints({ advanced: [{ torch: torchEnabled }] }).then(function() {
+        btnToggleTorch.textContent = torchEnabled ? 'Выкл. фонарик' : 'Фонарик';
+      }).catch(function() {
+        torchEnabled = false;
+      });
+    });
+
+    btnPickQrPhoto.addEventListener('click', function() {
+      qrPhotoInput.value = '';
+      qrPhotoInput.click();
+    });
+
+    qrPhotoInput.addEventListener('change', function(e) {
+      var file = e.target.files && e.target.files[0];
+      if (!file) return;
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function() {
+        URL.revokeObjectURL(url);
+        if (nativeDetector) {
+          nativeDetector.detect(img).then(function(codes) {
+            if (codes && codes.length > 0 && codes[0].rawValue) {
+              onQrDetected(codes[0].rawValue);
+            } else {
+              scannerHint.textContent = 'QR-код на фото не найден. Попробуйте приблизить наклейку.';
+            }
+          }).catch(function() {});
+        } else if (typeof window.jsQR === 'function') {
+          var maxDim = 900;
+          var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          var cw = Math.floor(img.width * scale);
+          var ch = Math.floor(img.height * scale);
+          scanOffscreen.width = cw;
+          scanOffscreen.height = ch;
+          scanOffCtx.drawImage(img, 0, 0, cw, ch);
+          var imgData = scanOffCtx.getImageData(0, 0, cw, ch);
+          var code = window.jsQR(imgData.data, cw, ch, { inversionAttempts: 'attemptBoth' });
+          if (code && code.data) {
+            onQrDetected(code.data);
+          } else {
+            scannerHint.textContent = 'QR-код на фото не найден. Попробуйте снять ближе и чётче.';
+          }
+        } else {
+          scannerHint.textContent = 'Модуль распознавания фото ещё загружается, проверьте интернет.';
+        }
+      };
+      img.src = url;
     });
 
     // ===== 10. Smart Fullscreen Button (Android Chrome only; auto-hidden on iOS & PWA standalone) =====
