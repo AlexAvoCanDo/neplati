@@ -1,4 +1,4 @@
-const CACHE_NAME = 'oplati-pwa-v2';
+const CACHE_NAME = 'oplati-pwa-v3';
 const ASSETS = [
   './',
   './index.html',

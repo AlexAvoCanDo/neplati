@@ -717,6 +717,36 @@
       cursor: pointer;
     }
 
+    .clear-old-box {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #2D2D35;
+    }
+
+    .clear-old-btn {
+      width: 100%;
+      height: 38px;
+      border-radius: 9px;
+      border: 1px solid rgba(229, 57, 53, 0.45);
+      background-color: rgba(208, 1, 27, 0.14);
+      color: #FF6B6B;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .clear-old-btn:active {
+      background-color: rgba(208, 1, 27, 0.28);
+    }
+
+    .clear-old-btn:disabled {
+      opacity: 0.45;
+      border-color: #32323A;
+      background-color: #222229;
+      color: #8E8E96;
+      cursor: default;
+    }
+
     .modal-actions {
       margin-top: 16px;
       display: flex;
@@ -895,6 +925,10 @@
         <div class="routes-status" id="routesStatus">Встроенная база маршрутов</div>
         <button type="button" class="upload-routes-btn" id="btnUploadRoutes">Загрузить routes.txt</button>
         <input type="file" class="hidden-file-input" id="routesFileInput" accept=".txt,.csv,text/plain" />
+      </div>
+
+      <div class="clear-old-box">
+        <button type="button" class="clear-old-btn" id="btnClearOld">Очистить старые билеты</button>
       </div>
 
       <div class="modal-actions">
@@ -1482,7 +1516,7 @@
       if (raw) {
         try {
           var arr = JSON.parse(raw);
-          if (Array.isArray(arr) && arr.length > 0) list = arr;
+          if (Array.isArray(arr)) list = arr;
         } catch (e) {}
       }
       if (!list) {
@@ -1605,6 +1639,15 @@
 
       navBadge.textContent = String(tickets.length);
       navBadge.classList.toggle('hidden', tickets.length === 0);
+
+      if (tickets.length === 0) {
+        var emptyEl = document.createElement('div');
+        emptyEl.className = 'other-empty-text';
+        emptyEl.style.paddingTop = '21px';
+        emptyEl.textContent = 'У вас пока нет действующих билетов.';
+        ticketsListEl.appendChild(emptyEl);
+        return;
+      }
 
       for (var i = 0; i < tickets.length; i++) {
         (function(t) {
@@ -1868,10 +1911,25 @@
     var routesStatus = document.getElementById('routesStatus');
     var btnUploadRoutes = document.getElementById('btnUploadRoutes');
     var routesFileInput = document.getElementById('routesFileInput');
+    var btnClearOld = document.getElementById('btnClearOld');
 
     function updateRoutesStatusLabel() {
       var cnt = Object.keys(routesDb).length;
       routesStatus.textContent = 'В базе маршрутов: ' + cnt;
+    }
+
+    function updateClearOldBtn(justCleared) {
+      var oldCount = 0;
+      for (var i = 0; i < tickets.length; i++) {
+        if (!tickets[i].isActive) oldCount++;
+      }
+      if (oldCount > 0) {
+        btnClearOld.disabled = false;
+        btnClearOld.textContent = 'Очистить старые билеты (' + oldCount + ')';
+      } else {
+        btnClearOld.disabled = true;
+        btnClearOld.textContent = justCleared ? 'Старые билеты очищены' : 'Старых билетов нет';
+      }
     }
 
     function setSelectedPrefix(pref) {
@@ -1960,6 +2018,7 @@
       suggestionsWrap.innerHTML = '';
       suggestionsWrap.classList.add('hidden');
       updateRoutesStatusLabel();
+      updateClearOldBtn(false);
 
       if (ticketId === null) {
         modalTitle.textContent = 'Новый билет';
@@ -2015,6 +2074,29 @@
       saveTickets();
       renderTickets();
       closeEditor();
+    });
+
+    btnClearOld.addEventListener('click', function() {
+      var hasOld = false;
+      var editingWasOld = false;
+      for (var i = 0; i < tickets.length; i++) {
+        if (!tickets[i].isActive) {
+          hasOld = true;
+          if (editingId !== null && tickets[i].id === editingId) {
+            editingWasOld = true;
+          }
+        }
+      }
+      if (!hasOld) return;
+      tickets = tickets.filter(function(item) { return !!item.isActive; });
+      saveTickets();
+      renderTickets();
+      updateClearOldBtn(true);
+      if (editingWasOld) {
+        closeEditor();
+      } else {
+        btnDelete.classList.toggle('hidden', editingId === null || tickets.length <= 1);
+      }
     });
 
     btnSave.addEventListener('click', function() {
